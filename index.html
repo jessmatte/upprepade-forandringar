@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="sv" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upprepade förändringar</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Strict Chromebook 1366x768 zero-scroll viewport lock */
+    html, body {
+      height: 100vh;
+      max-height: 100vh;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .num {
+      white-space: nowrap;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ALL floating drawers anchored on LEFT side so the right workspace is never blocked */
+    .floating-drawer {
+      position: fixed;
+      top: 56px;
+      left: 16px;
+      right: auto;
+      z-index: 2147483640;
+      display: none;
+    }
+    .floating-drawer.is-open {
+      display: flex;
+      flex-direction: column;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-slide {
+      animation: fadeSlide 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes commaHop {
+      0% { transform: translateX(12px) scale(1.2); opacity: 0.4; }
+      60% { transform: translateX(-2px) scale(1.08); opacity: 1; }
+      100% { transform: translateX(0) scale(1); opacity: 1; }
+    }
+    .comma-hop {
+      display: inline-flex;
+      animation: commaHop 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 select-none">
+
+  <!-- APPLICATION SHELL (100vh, flex-col, zero vertical scroll) -->
+  <div id="app" class="h-screen w-full flex flex-col overflow-hidden">
+
+    <!-- Compact 50px single-row header -->
+    <header class="h-[50px] shrink-0 px-3 sm:px-4 flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 z-40">
+      <!-- Left: App icon + Title -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-mono font-extrabold text-sm shadow-xs">
+          aˣ
+        </div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+          Upprepade förändringar
+        </h1>
+      </div>
+
+      <!-- Center: 5 Pill-shaped phase navigation tabs -->
+      <nav id="phaseNav" aria-label="Faser" class="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-full overflow-x-auto">
+        <button data-phase="0" type="button" class="phase-tab px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">Begrepp</button>
+        <button data-phase="1" type="button" class="phase-tab px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">En förändring</button>
+        <button data-phase="2" type="button" class="phase-tab px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">Upprepade</button>
+        <button data-phase="3" type="button" class="phase-tab px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">Total förändring</button>
+        <button data-phase="4" type="button" class="phase-tab px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">Direkt</button>
+        <button data-phase="5" type="button" class="phase-tab px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">Utmaning</button>
+      </nav>
+
+      <!-- Right: Potenser, Regler, Räknare, Theme Toggle -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnTogglePotenser" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+          Potenser
+        </button>
+        <button id="btnToggleRegler" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+          Regler
+        </button>
+        <button id="btnToggleCalc" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+          Räknare
+        </button>
+        <button id="themeBtn" type="button" aria-label="Växla tema" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+          <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main two-column workspace (max-w-[1200px] h-[660px]) -->
+    <main class="flex-1 min-h-0 p-3 sm:p-4 flex items-center justify-center overflow-hidden">
+      <div class="w-full max-w-[1200px] h-[660px] max-h-full grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+
+        <!-- LEFT COLUMN (5 cols): Visual Strip + Optional Embedded Calculator -->
+        <section id="visualStage" class="md:col-span-5 h-full min-h-0 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col items-center justify-center p-4 sm:p-5 relative overflow-y-auto">
+        </section>
+
+        <!-- RIGHT COLUMN (7 cols): Interactive Workspace -->
+        <section id="controlStage" class="md:col-span-7 h-full min-h-0 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between p-5 sm:p-6 overflow-hidden">
+          <!-- Workspace Header -->
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5 shrink-0 gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="phaseLabel" class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 whitespace-nowrap">Begrepp</span>
+              <span id="themeBadge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold"></span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div id="progressDots" class="flex items-center gap-1"></div>
+              <span id="scoreText" class="text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">0 / 1</span>
+            </div>
+          </div>
+
+          <!-- Workspace Body -->
+          <div id="workspaceBody" class="flex-1 min-h-0 flex flex-col justify-start gap-2.5 w-full max-w-xl mx-auto py-1 overflow-y-auto">
+            <div id="promptContainer" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug"></div>
+            <div id="interactiveMount" class="flex flex-col gap-3 w-full"></div>
+            <div id="feedbackBox" class="hidden rounded-xl p-3.5 border text-sm font-medium animate-fade-slide"></div>
+
+            <!-- Post-answer action buttons -->
+            <div id="nextActionWrap" class="hidden flex items-center justify-between gap-3 pt-1 animate-fade-slide">
+              <button id="stayTrainBtn" type="button" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-semibold text-sm transition-colors cursor-pointer">
+                Stanna och träna?
+              </button>
+              <button id="nextPhaseBtn" type="button" class="hidden py-2.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-xs transition-colors cursor-pointer">
+                Gå till nästa fas →
+              </button>
+              <button id="nextQuestionBtn" type="button" class="hidden py-2.5 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 font-semibold text-sm shadow-xs transition-colors cursor-pointer">
+                Nästa fråga →
+              </button>
+            </div>
+          </div>
+          <div class="shrink-0 h-1"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- 1. POTENSER DRAWER (anchored left) -->
+  <div id="potenser-drawer" class="floating-drawer w-[390px] max-w-[92vw] max-h-[82vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-fade-slide">
+    <div class="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Potenser &amp; upprepning</span>
+      </div>
+      <button type="button" data-close-drawer class="w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 dark:hover:text-white dark:hover:bg-slate-700 cursor-pointer">×</button>
+    </div>
+    <div class="p-4 space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200 overflow-y-auto select-text">
+      <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70">
+        <div class="font-bold text-indigo-950 dark:text-indigo-200 mb-1">Bas och exponent</div>
+        <p class="leading-relaxed text-xs">
+          I potensen <span class="font-mono font-bold text-indigo-700 dark:text-indigo-300">1,05³</span> är <span class="font-mono font-semibold">1,05</span> <strong>basen</strong> och <span class="font-mono font-semibold">3</span> <strong>exponenten</strong>.
+        </p>
+        <div class="mt-2 p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900 font-mono text-xs text-center font-bold">
+          1,05³ = 1,05 · 1,05 · 1,05
+        </div>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+        <div class="font-bold text-slate-900 dark:text-white text-xs">Jämför själv</div>
+        <div class="flex items-center gap-2">
+          <button id="potCompareBtn1" type="button" class="flex-1 py-1.5 px-2 rounded-lg font-mono text-xs font-bold border transition cursor-pointer bg-indigo-600 text-white border-indigo-600">
+            10&nbsp;000 · 1,05²
+          </button>
+          <button id="potCompareBtn2" type="button" class="flex-1 py-1.5 px-2 rounded-lg font-mono text-xs font-bold border transition cursor-pointer bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600">
+            10&nbsp;000 · 1,05 · 1,05
+          </button>
+        </div>
+        <div id="potCompareResult" class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 font-mono text-xs text-emerald-900 dark:text-emerald-200 text-center">
+          = 10&nbsp;000 · 1,1025 = <strong>11&nbsp;025 kr</strong> (exakt samma värde!)
+        </div>
+      </div>
+      <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 space-y-1.5 text-xs">
+        <div class="font-bold text-amber-950 dark:text-amber-200">Upphöjt till på räknare &amp; tangentbord</div>
+        <div>• <strong>Appens räknare / kalkylark:</strong> <span class="font-mono font-bold">^</span> (tangentbord: <span class="font-mono">Shift + ¨</span>)</div>
+        <div>• <strong>Mobil / dator:</strong> <span class="font-mono font-bold">xʸ</span> eller <span class="font-mono font-bold">yˣ</span></div>
+        <div>• <strong>Skolräknare:</strong> <span class="font-mono font-bold">aᵇ</span> eller <span class="font-mono font-bold">□^□</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. REGLER DRAWER -->
+  <div id="regler-drawer" class="floating-drawer w-[410px] max-w-[92vw] max-h-[82vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-fade-slide">
+    <div class="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Regler &amp; begrepp</span>
+      </div>
+      <button type="button" data-close-drawer class="w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 dark:hover:text-white dark:hover:bg-slate-700 cursor-pointer">×</button>
+    </div>
+    <div class="p-4 space-y-2.5 text-xs text-slate-700 dark:text-slate-200 overflow-y-auto select-text">
+      <div class="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70">
+        <div class="font-bold text-indigo-950 dark:text-indigo-200 mb-0.5">Bryggan: Gamla vs. nya sättet</div>
+        <div>• <strong>Gamla sättet (2 steg):</strong> Start + (Start · 0,15)</div>
+        <div>• <strong>Nya sättet (1 steg):</strong> Start · 1,15</div>
+      </div>
+      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1">
+        <div><strong>Upprepad förändring:</strong> Start · a₁ · a₂</div>
+        <div><strong>Samma förändring (n år):</strong> Start · aⁿ</div>
+        <div><strong>Total förändring:</strong> a_total = a₁ · a₂</div>
+      </div>
+      <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70">
+        <div class="font-bold text-emerald-900 dark:text-emerald-200">Ränta-på-ränta</div>
+        <p class="mt-0.5 leading-relaxed">Du får ränta även på tidigare års ränta. Därför multipliceras förändringsfaktorn varje år.</p>
+      </div>
+      <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 space-y-1">
+        <div class="font-bold text-amber-950 dark:text-amber-200">Rea vs. Inflation vs. Snabblån</div>
+        <div>• <strong>Rea:</strong> Priset minskar (a &lt; 1).</div>
+        <div>• <strong>Inflation:</strong> Priser på t.ex. mat ökar över tid (a &gt; 1).</div>
+        <div>• <strong>Snabblån:</strong> Mycket hög årsränta — obetald skuld växer snabbt.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. RÄKNARE DRAWER (header popover, anchored left) -->
+  <div id="calc-drawer" class="floating-drawer w-[296px] max-w-[92vw] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-fade-slide">
+    <div class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Räknare</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btnCopyCalc" type="button" class="px-2 py-1 rounded-md text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+          Infoga svar
+        </button>
+        <button type="button" data-close-drawer class="w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 dark:hover:text-white dark:hover:bg-slate-700 cursor-pointer">×</button>
+      </div>
+    </div>
+    <div class="p-3 bg-slate-50/70 dark:bg-slate-950/60">
+      <div class="mb-2.5 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-right">
+        <div id="calcHistory" class="h-4 text-[11px] font-mono text-slate-400 dark:text-slate-500 truncate tabular-nums"></div>
+        <div id="calcDisplay" class="text-xl font-bold font-mono text-slate-900 dark:text-white truncate tabular-nums mt-0.5">0</div>
+      </div>
+      <div id="calcKeypad" class="grid grid-cols-4 gap-1.5 font-mono text-sm font-semibold">
+        <button type="button" data-calc-action="clear" class="py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200 cursor-pointer">C</button>
+        <button type="button" data-calc-token="(" class="py-2 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 dark:bg-slate-800 dark:text-slate-200 cursor-pointer">(</button>
+        <button type="button" data-calc-token=")" class="py-2 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 dark:bg-slate-800 dark:text-slate-200 cursor-pointer">)</button>
+        <button type="button" data-calc-action="backspace" class="py-2 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 dark:bg-slate-800 dark:text-slate-200 cursor-pointer">⌫</button>
+
+        <button type="button" data-calc-token="7" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">7</button>
+        <button type="button" data-calc-token="8" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">8</button>
+        <button type="button" data-calc-token="9" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">9</button>
+        <button type="button" data-calc-token="÷" class="py-2 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-200 cursor-pointer">÷</button>
+
+        <button type="button" data-calc-token="4" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">4</button>
+        <button type="button" data-calc-token="5" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">5</button>
+        <button type="button" data-calc-token="6" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">6</button>
+        <button type="button" data-calc-token="·" class="py-2 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-200 cursor-pointer text-base leading-none">×</button>
+
+        <button type="button" data-calc-token="1" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">1</button>
+        <button type="button" data-calc-token="2" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">2</button>
+        <button type="button" data-calc-token="3" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">3</button>
+        <button type="button" data-calc-token="−" class="py-2 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-200 cursor-pointer">−</button>
+
+        <button type="button" data-calc-token="0" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">0</button>
+        <button type="button" data-calc-token="," class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:text-white border border-slate-200/80 dark:border-slate-700 cursor-pointer">,</button>
+        <button type="button" data-calc-token="^" class="py-2 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200 cursor-pointer">^</button>
+        <button type="button" data-calc-token="+" class="py-2 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-200 cursor-pointer">+</button>
+
+        <button type="button" data-calc-action="equals" class="col-span-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer">=</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. AVRUNDNING / POSITIONSSYSTEMET DRAWER (anchored left) -->
+  <div id="rounding-drawer" class="floating-drawer w-[430px] max-w-[92vw] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-fade-slide">
+    <div class="px-4 py-2.5 bg-sky-50 dark:bg-sky-950/60 border-b border-sky-200 dark:border-sky-800 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-900 dark:text-sky-200">Hjälp: Avrundning</span>
+      </div>
+      <button type="button" data-close-drawer class="w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 dark:hover:text-white dark:hover:bg-slate-700 cursor-pointer">×</button>
+    </div>
+    <div id="roundingDrawerBody" class="p-4 space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200"></div>
+  </div>
+
+  <!-- 5. DECIMAL MULTIPLICATION DRAWER (anchored left, pure arithmetic ONLY) -->
+  <div id="dec-mult-drawer" class="floating-drawer w-[430px] max-w-[92vw] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-fade-slide">
+    <div class="px-4 py-2.5 bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-950 dark:text-amber-200">Hjälp: Multiplicera decimaltal</span>
+      </div>
+      <button type="button" data-close-drawer class="w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold text-amber-900/60 hover:text-amber-950 hover:bg-amber-200/60 cursor-pointer">×</button>
+    </div>
+    <div id="decMultDrawerBody" class="p-4 space-y-3"></div>
+  </div>
+
+  <!-- Anti-guessing Lock Overlay -->
+  <div id="lockOverlay" class="hidden fixed inset-0 z-[2147483647] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-6">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl max-w-sm w-full p-8 text-center">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Skärmen är låst</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        Ta en kort paus och be din lärare om hjälp innan du fortsätter.
+      </p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT (100% enclosed inside script tag)              -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* 1. CONSTANTS */
+      const PHASE_NAMES = [
+        'Begrepp',
+        'En förändring',
+        'Upprepade',
+        'Total förändring',
+        'Direkt',
+        'Utmaning',
+      ];
+      const TARGET_SCORES = [3, 5, 6, 8, 6, 6];
+      const PHASE_COUNT = PHASE_NAMES.length;
+      const MAX_WRONG_STREAK = 4;
+
+      const STORAGE_KEY = 'upprepade_forandringar_v2';
+      const THEME_KEY = 'upprepade_theme_v1';
+      const NBSP = '\u00A0';
+
+      /* 2. SWEDISH FORMATTING & SMART SPACING */
+      function numSpan(content) {
+        return `<span class="num">${String(content).replace(/ /g, NBSP)}</span>`;
+      }
+
+      function fmtSv(num, maxDecimals = 4) {
+        if (!Number.isFinite(num)) return 'Fel';
+        const factor = Math.pow(10, maxDecimals);
+        const rounded = Math.round(num * factor) / factor;
+        const parts = rounded.toString().split('.');
+        const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, NBSP).replace('-', '−');
+        if (parts.length === 1) return intPart;
+        return `${intPart},${parts[1]}`;
+      }
+
+      function applySmartSpacing(inputEl, isDelete = false, forceAll = false) {
+        if (!inputEl || (isDelete && !forceAll)) return;
+        const raw = inputEl.value;
+        const caret = inputEl.selectionStart ?? raw.length;
+        const beforeRaw = raw.slice(0, caret);
+
+        const formatSegment = (str, allowTrailing) => {
+          let s = str.replace(/\u00A0/g, ' ');
+          s = s.replace(/\s*[*×]\s*/g, ' · ');
+          s = s.replace(/\s*·\s*/g, ' · ');
+          s = s.replace(/\s*\+\s*/g, ' + ');
+          // First collapse spaces inside contiguous digit runs (keeping operator spaces)
+          s = s.replace(/(\d) (?=\d)/g, '$1');
+          // Only group integer parts when completed (followed by space/operator/etc.),
+          // or also at end-of-string when forceAll (blur) is true.
+          const re = allowTrailing
+            ? /(^|[^\d,.])(\d{4,})(?=[^\d]|$)/g
+            : /(^|[^\d,.])(\d{4,})(?=[^\d])/g;
+          s = s.replace(re, (m, prefix, num) =>
+            prefix + num.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+          );
+          return s.replace(/ {2,}/g, ' ');
+        };
+
+        const formatted = formatSegment(raw, forceAll);
+        if (formatted !== raw) {
+          const newCaret = formatSegment(beforeRaw, forceAll).length;
+          inputEl.value = formatted;
+          if (!forceAll) inputEl.setSelectionRange(newCaret, newCaret);
+        }
+      }
+
+      function parseUserNumber(raw) {
+        if (raw === null || raw === undefined) return NaN;
+        const cleaned = String(raw)
+          .trim()
+          .replace(/[\s\u00A0]+/g, '')
+          .replace(/%/g, '')
+          .replace(/kr/gi, '')
+          .replace(/−/g, '-')
+          .replace(/,/g, '.');
+        if (!cleaned || !/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(cleaned)) return NaN;
+        return Number(cleaned);
+      }
+
+      function evaluateExpression(rawExpr) {
+        try {
+          if (!rawExpr || !String(rawExpr).trim()) return { valid: false, value: NaN, normalized: '' };
+          let s = String(rawExpr).trim();
+          s = s.replace(/(?<=\d)[\s\u00A0]+(?=\d)/g, '');
+          s = s.replace(/[\s\u00A0]+/g, '');
+          s = s.replace(/,/g, '.');
+          s = s.replace(/[·×xX*]/g, '*');
+          s = s.replace(/[÷:/]/g, '/');
+          s = s.replace(/[−–]/g, '-');
+          s = s.replace(/²/g, '^2');
+          s = s.replace(/³/g, '^3');
+          s = s.replace(/(\d|\))\(/g, '$1*(');
+
+          if (!/^[0-9.+\-*/^()]+$/.test(s)) return { valid: false, value: NaN, normalized: s };
+
+          let pos = 0;
+          function parseExpr() {
+            let left = parseTerm();
+            while (pos < s.length && (s[pos] === '+' || s[pos] === '-')) {
+              const op = s[pos++];
+              const right = parseTerm();
+              left = op === '+' ? left + right : left - right;
+            }
+            return left;
+          }
+          function parseTerm() {
+            let left = parsePower();
+            while (pos < s.length && (s[pos] === '*' || s[pos] === '/')) {
+              const op = s[pos++];
+              const right = parsePower();
+              if (op === '/' && Math.abs(right) < 1e-12) return NaN;
+              left = op === '*' ? left * right : left / right;
+            }
+            return left;
+          }
+          function parsePower() {
+            let base = parseUnary();
+            if (pos < s.length && s[pos] === '^') {
+              pos++;
+              base = Math.pow(base, parsePower());
+            }
+            return base;
+          }
+          function parseUnary() {
+            if (s[pos] === '+') { pos++; return parseUnary(); }
+            if (s[pos] === '-') { pos++; return -parseUnary(); }
+            return parsePrimary();
+          }
+          function parsePrimary() {
+            if (s[pos] === '(') {
+              pos++;
+              const v = parseExpr();
+              if (s[pos] !== ')') return NaN;
+              pos++;
+              return v;
+            }
+            const m = s.slice(pos).match(/^(\d+(\.\d+)?|\.\d+)/);
+            if (!m) return NaN;
+            pos += m[0].length;
+            return Number(m[0]);
+          }
+          const result = parseExpr();
+          if (pos !== s.length || !Number.isFinite(result)) return { valid: false, value: NaN, normalized: s };
+          return { valid: true, value: result, normalized: s };
+        } catch (err) {
+          return { valid: false, value: NaN, normalized: '' };
+        }
+      }
+
+      function approxEq(a, b, tol = 0.01) {
+        return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol;
+      }
+
+      function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+      function shuffleChoicesNoRepeat(choices) {
+        let res = shuffle(choices);
+        let okIdx = res.findIndex((c) => c.ok);
+        for (let i = 0; i < 12 && okIdx === state.lastMcCorrectIdx && choices.length > 1; i++) {
+          res = shuffle(choices);
+          okIdx = res.findIndex((c) => c.ok);
+        }
+        state.lastMcCorrectIdx = okIdx;
+        return res;
+      }
+
+      function shuffle(arr) {
+        const c = arr.slice();
+        for (let i = c.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [c[i], c[j]] = [c[j], c[i]];
+        }
+        return c;
+      }
+
+      function buildRoundingInfo(exactVal) {
+        const rounded = Math.round(exactVal);
+        const fixedStr = (Math.round(exactVal * 1000) / 1000).toFixed(3);
+        return {
+          placeKey: 'ental',
+          placeName: 'närmaste heltal',
+          exactStr: fixedStr,
+          exactFormatted: fmtSv(exactVal, 3),
+          roundedAnswer: rounded,
+        };
+      }
+
+      /* 3. COMPACT INLINE SVG ICONS (w-10 h-10, clean line-art, no FFs) */
+      function getItemIconSVG(type) {
+        const map = {
+          bank: `<svg class="w-10 h-10 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 48 48"><path d="M6 19L24 8l18 11H6z" fill="currentColor" fill-opacity="0.12"/><path d="M12 19v16M20 19v16M28 19v16M36 19v16M8 35h32M6 40h36"/></svg>`,
+          jacket: `<svg class="w-10 h-10 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 48 48"><path d="M18 8l6 5 6-5 10 8-4 8-5-3v19H17V21l-5 3-4-8 10-8z" fill="currentColor" fill-opacity="0.12"/><path d="M24 13v27"/></svg>`,
+          sneakers: `<svg class="w-10 h-10 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 48 48"><path d="M8 30l4-13 9 5c3 1.5 6 1.5 9 0l4 4c4 1 6 3 6 6v4H8v-6z" fill="currentColor" fill-opacity="0.12"/><path d="M8 36h32M22 23l3-2M26 25l3-2"/></svg>`,
+          bike: `<svg class="w-10 h-10 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 48 48"><circle cx="13" cy="31" r="7" fill="currentColor" fill-opacity="0.12"/><circle cx="35" cy="31" r="7" fill="currentColor" fill-opacity="0.12"/><path d="M13 31l10-12h9l3 12M23 19l-3-5h5M13 31h12l7-12"/></svg>`,
+          chart: `<svg class="w-10 h-10 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 48 48"><path d="M8 38h32M12 30l8-8 7 5 11-13"/><path d="M32 14h6v6"/></svg>`,
+          loan: `<svg class="w-10 h-10 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 48 48"><rect x="8" y="12" width="32" height="24" rx="4" fill="currentColor" fill-opacity="0.12"/><circle cx="24" cy="24" r="5"/><path d="M14 24h.01M34 24h.01"/></svg>`,
+          laptop: `<svg class="w-10 h-10 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 48 48"><rect x="10" y="10" width="28" height="20" rx="3" fill="currentColor" fill-opacity="0.12"/><path d="M6 34h36"/></svg>`,
+          food: `<svg class="w-10 h-10 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 48 48"><path d="M12 18h24l-2 22H14L12 18z" fill="currentColor" fill-opacity="0.12"/><path d="M18 18v-4a6 6 0 0 1 12 0v4"/></svg>`,
+        };
+        return map[type] || map.sneakers;
+      }
+
+      function renderVisualStrip(icon, startLabel, changes) {
+        return `
+          <div class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col items-center gap-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center">Startvärde</div>
+            <div class="flex flex-col items-center gap-1 shrink-0">
+              <div class="w-14 h-14 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center shadow-2xs">
+                ${getItemIconSVG(icon)}
+              </div>
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">${startLabel}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      /* 4. PERSISTENCE & STATE */
+      function defaultSaved() {
+        return {
+          scores: Array(PHASE_COUNT).fill(0),
+          completedPhases: [],
+          unlockedPhases: [0],
+          unlockedAll: false,
+          wrongStreak: 0,
+          locked: false,
+        };
+      }
+
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            return {
+              scores: Array.isArray(p.scores) && p.scores.length === PHASE_COUNT ? p.scores : Array(PHASE_COUNT).fill(0),
+              completedPhases: Array.isArray(p.completedPhases) ? p.completedPhases : [],
+              unlockedPhases: Array.isArray(p.unlockedPhases) ? p.unlockedPhases : [0],
+              unlockedAll: Boolean(p.unlockedAll),
+              wrongStreak: Number(p.wrongStreak) || 0,
+              locked: Boolean(p.locked),
+            };
+          }
+        } catch (err) {}
+        return defaultSaved();
+      }
+
+      const saved = loadSaved();
+
+      const state = {
+        phase: 0,
+        scores: saved.scores.slice(),
+        completedPhases: saved.completedPhases.slice(),
+        unlockedPhases: saved.unlockedPhases.slice(),
+        unlockedAll: saved.unlockedAll,
+        teacherUnlocked: false,
+        wrongStreak: saved.wrongStreak,
+        locked: saved.locked,
+        bridgeYears: 1,
+        phaseCounts: Array(PHASE_COUNT).fill(0),
+        currentQ: null,
+        step1Done: false,
+        step2Done: false,
+        ffDone: false,
+        combDone: false,
+        answered: false,
+        selectedDir: null,
+        parsonsPicked: [],
+        lastFocusedInputId: null,
+        exprVal: '',
+        cgStartVal: '',
+        cgFactorVal: '',
+        cgExpVal: '',
+        exactAnsVal: '',
+        roundAnsVal: '',
+        ansVal: '',
+        ff1Val: '',
+        ff2Val: '',
+        aTotVal: '',
+        lastComboKey: '',
+        decMultRevealed: false,
+        decMultShifts: 0,
+        lastMcCorrectIdx: -1,
+      };
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            scores: state.scores,
+            completedPhases: state.completedPhases,
+            unlockedPhases: state.unlockedPhases,
+            unlockedAll: state.unlockedAll,
+            wrongStreak: state.wrongStreak,
+            locked: state.locked,
+          }));
+        } catch (err) {}
+      }
+
+      function isPhaseUnlocked(idx) {
+        if (state.unlockedAll || state.teacherUnlocked || idx === 0) return true;
+        return state.unlockedPhases.includes(idx) || state.completedPhases.includes(idx - 1);
+      }
+
+      function ensureUnlocked(idx) {
+        if (!state.unlockedPhases.includes(idx)) state.unlockedPhases.push(idx);
+      }
+
+      /* 5. QUESTION GENERATORS */
+      function pickNoRepeat(arr, keyFn) {
+        for (let i = 0; i < 8; i++) {
+          const item = pick(arr);
+          const k = keyFn ? keyFn(item) : String(item);
+          if (k !== state.lastComboKey) {
+            state.lastComboKey = k;
+            return item;
+          }
+        }
+        const fallback = pick(arr);
+        state.lastComboKey = keyFn ? keyFn(fallback) : String(fallback);
+        return fallback;
+      }
+
+      function genPhase1(idx) {
+        const slot = idx % 5;
+
+        if (slot === 3) {
+          const isInflation = Math.random() < 0.5;
+          const start = pickNoRepeat([600, 800, 1200], (v) => `mc_${v}_${isInflation}`);
+          const pct = pick([10, 15, 20, 25]);
+          const aWrong = fmtSv(pct / 100, 2);
+          const aRight = fmtSv(isInflation ? 1 + pct / 100 : 1 - pct / 100, 2);
+          const rightVal = Math.round(start * (isInflation ? 1 + pct / 100 : 1 - pct / 100));
+          const choices = isInflation
+            ? [
+                { text: `Kalle glömde 100% i faktorn. Rätt är ${numSpan(`${fmtSv(start, 0)} · ${aRight}`)}.`, ok: true },
+                { text: `Kalle borde subtraherat ${numSpan(aWrong)} istället för gånger.`, ok: false },
+                { text: `Uttrycket stämmer och svaret blir ${numSpan(`${fmtSv(start * pct / 100, 0)} kr`)}.`, ok: false },
+              ]
+            : [
+                { text: `Kalle tog bara rabatten. Rätt är ${numSpan(`${fmtSv(start, 0)} · ${aRight}`)}.`, ok: true },
+                { text: `Kalle borde subtraherat ${numSpan(aWrong)} istället för gånger.`, ok: false },
+                { text: `Uttrycket stämmer och svaret blir ${numSpan(`${fmtSv(start * pct / 100, 0)} kr`)}.`, ok: false },
+              ];
+          return {
+            type: 'spot_error',
+            needsCalc: false,
+            icon: isInflation ? 'food' : 'jacket',
+            startLabel: `${fmtSv(start, 0)} kr`,
+            changes: [{ delta: isInflation ? pct : -pct, caption: isInflation ? 'Inflation' : 'Rea' }],
+            promptHtml: isInflation
+              ? `<strong>Hitta felet!</strong> En matkasse kostar ${numSpan(`${fmtSv(start, 0)} kr`)} och höjs med ${numSpan(`${pct}%`)} (inflation).<br/><span class="text-sm font-medium text-slate-600 dark:text-slate-300">Kalle skriver:</span> <span class="font-mono text-rose-600 dark:text-rose-400 font-bold">${numSpan(`${fmtSv(start, 0)} · ${aWrong}`)}</span>`
+              : `<strong>Hitta felet!</strong> En jacka kostar ${numSpan(`${fmtSv(start, 0)} kr`)} och är på rea med ${numSpan(`${pct}%`)}.<br/><span class="text-sm font-medium text-slate-600 dark:text-slate-300">Kalle skriver:</span> <span class="font-mono text-rose-600 dark:text-rose-400 font-bold">${numSpan(`${fmtSv(start, 0)} · ${aWrong}`)}</span>`,
+            choices: shuffleChoicesNoRepeat(choices),
+            explanation: isInflation
+              ? `Rätt! ${numSpan(aWrong)} ger bara själva höjningen. Med ${numSpan('100%')} får vi ${numSpan(`a = ${aRight}`)} → ${numSpan(`${fmtSv(rightVal, 0)} kr`)}.`
+              : `Rätt! ${numSpan(aWrong)} ger bara rabatten. Priset som är kvar är ${numSpan(`${100 - pct}%`)} (${numSpan(`a = ${aRight}`)}) → ${numSpan(`${fmtSv(rightVal, 0)} kr`)}.`,
+          };
+        }
+
+        if (slot === 4) {
+          return {
+            type: 'parsons',
+            needsCalc: false,
+            exampleText: 'Exempel: En jacka kostar 800 kr och sänks med 20%. Vad kostar den då?',
+            promptHtml: 'Sortera lösningsstegen för att räkna ut ett nytt värde efter <strong>en procentuell förändring</strong>.',
+            steps: [
+              { id: 'p1', text: 'Skriv om förändringen till en förändringsfaktor (a = 1 ± p/100).' },
+              { id: 'p2', text: 'Multiplicera startvärdet med förändringsfaktorn (Start · a).' },
+              { id: 'p3', text: 'Beräkna och avrunda svaret om det behövs.' },
+            ],
+            correctOrder: ['p1', 'p2', 'p3'],
+            explanation: 'Först förändringsfaktorn a, sedan multiplikationen Start · a, och sist svaret.',
+          };
+        }
+
+        const isInc = slot % 2 === 0;
+        const saleItems = [
+          { name: 'En jacka', icon: 'jacket', start: pick([650, 850, 1250]) },
+          { name: 'Ett par skor', icon: 'sneakers', start: pick([550, 750, 950]) },
+          { name: 'En cykel', icon: 'bike', start: pick([2450, 3250, 4150]) },
+        ];
+        const foodItems = [
+          { name: 'En matkasse', icon: 'food', start: pick([850, 1150, 1450]) },
+          { name: 'Ett paket kaffe', icon: 'food', start: pick([55, 65, 75]) },
+          { name: 'En ost', icon: 'food', start: pick([95, 115, 135]) },
+        ];
+        const item = isInc ? pick(foodItems) : pick(saleItems);
+        const pct = pickNoRepeat([5, 10, 15, 20, 25, 30], (p) => `p1_${item.name}_${p}`);
+        const start = item.start;
+        const a = isInc ? 1 + pct / 100 : 1 - pct / 100;
+        const exact = Math.round(start * a * 1000) / 1000;
+        const needsRound = Math.abs(exact - Math.round(exact)) > 1e-6;
+        const roundInfo = needsRound ? buildRoundingInfo(exact) : null;
+        const finalAns = needsRound ? roundInfo.roundedAnswer : Math.round(exact);
+
+        return {
+          type: 'single_guided',
+          needsCalc: true,
+          theme: isInc ? 'Inflation' : 'Rea',
+          themeBadgeClass: isInc
+            ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+          icon: item.icon,
+          startLabel: `${fmtSv(start, 0)} kr`,
+          changes: [{ delta: isInc ? pct : -pct, caption: isInc ? 'Inflation' : 'Rea' }],
+          isInc, start, pct, a, exact, needsRound, roundInfo,
+          expectedAnswer: finalAns,
+          unit: 'kr',
+          promptHtml: isInc
+            ? `${item.name} kostar ${numSpan(`${fmtSv(start, 0)} kr`)}. På grund av inflation höjs priset med ${numSpan(`${pct}%`)}. Vad kostar den efter prishöjningen?${needsRound ? ' Avrunda till hela kronor.' : ''}`
+            : `${item.name} kostar ${numSpan(`${fmtSv(start, 0)} kr`)} och säljs på rea med ${numSpan(`${pct}%`)} rabatt. Vad kostar den på rean?${needsRound ? ' Avrunda till hela kronor.' : ''}`,
+          explanation: `${numSpan(`${fmtSv(start, 0)} · ${fmtSv(a, 2)} = ${fmtSv(exact, 2)}`)}${needsRound ? ` ≈ ${numSpan(`${fmtSv(finalAns, 0)} kr`)}` : ' kr'}.`,
+        };
+      }
+
+      function genPhase2(idx) {
+        const slot = idx % 6;
+
+        if (slot === 4) {
+          return {
+            type: 'spot_error',
+            needsCalc: false,
+            icon: 'bank',
+            startLabel: '10 000 kr',
+            changes: [{ delta: 10, caption: 'År 1' }, { delta: 10, caption: 'År 2' }],
+            promptHtml: `<strong>Hitta felet!</strong> Du sätter in ${numSpan('10 000 kr')} med ${numSpan('10%')} årsränta i ${numSpan('2')} år.<br/><span class="text-sm font-medium text-slate-600 dark:text-slate-300">Alex skriver:</span> <span class="font-mono text-rose-600 dark:text-rose-400 font-bold">${numSpan('10 000 · 1,20')}</span>`,
+            choices: shuffleChoicesNoRepeat([
+              { text: `Alex adderade räntorna. Rätt är ${numSpan('10 000 · 1,10 · 1,10')}.`, ok: true },
+              { text: `Alex borde tagit ${numSpan('10 000 · 0,10 · 0,10')}.`, ok: false },
+              { text: `Uttrycket stämmer och svaret blir ${numSpan('12 000 kr')}.`, ok: false },
+            ]),
+            explanation: `Rätt! Man får ränta på räntan, så förändringsfaktorn multipliceras varje år: ${numSpan('10 000 · 1,10² = 12 100 kr')}.`,
+          };
+        }
+
+        if (slot === 5) {
+          return {
+            type: 'parsons',
+            needsCalc: false,
+            exampleText: 'Exempel: 10 000 kr växer med 5% per år i 3 år.',
+            promptHtml: 'Sortera lösningsstegen för att räkna ut slutvärdet vid <strong>upprepade förändringar</strong>.',
+            steps: [
+              { id: 'p1', text: 'Skriv om varje procentuell förändring till en förändringsfaktor.' },
+              { id: 'p2', text: 'Ställ upp uttrycket Start · a₁ · a₂ (eller Start · aⁿ om faktorn är samma).' },
+              { id: 'p3', text: 'Beräkna produkten och avrunda till hela kronor om det behövs.' },
+            ],
+            correctOrder: ['p1', 'p2', 'p3'],
+            explanation: 'Först förändringsfaktorerna, sedan multiplikationen (eller potensformen), och sist beräkningen.',
+          };
+        }
+
+        if (slot < 2) {
+          const isFood = slot === 1;
+          const start = isFood ? pick([600, 800, 1000]) : pick([800, 1200, 2000]);
+          const p1 = pickNoRepeat([10, 15, 20, 25, 30], (p) => `p2_s1_${p}`);
+          const p2 = pickNoRepeat([10, 15, 20, 30], (p) => `p2_s2_${p}`);
+          const a1 = isFood ? 1 + p1 / 100 : 1 - p1 / 100;
+          const a2 = isFood ? 1 + p2 / 100 : 1 - p2 / 100;
+          const exact = Math.round(start * a1 * a2 * 1000) / 1000;
+          const needsRound = Math.abs(exact - Math.round(exact)) > 1e-6;
+          const roundInfo = needsRound ? buildRoundingInfo(exact) : null;
+          const finalAns = needsRound ? roundInfo.roundedAnswer : Math.round(exact);
+
+          return {
+            type: 'repeated',
+            needsCalc: true,
+            theme: isFood ? 'Inflation (mat)' : 'Rea i två steg',
+            themeBadgeClass: isFood
+              ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+            icon: isFood ? 'food' : 'laptop',
+            startLabel: `${fmtSv(start, 0)} kr`,
+            changes: [
+              { delta: isFood ? p1 : -p1, caption: isFood ? 'År 1' : 'Rea 1' },
+              { delta: isFood ? p2 : -p2, caption: isFood ? 'År 2' : 'Rea 2' },
+            ],
+            start, a1, a2, exact, needsRound, roundInfo,
+            expectedAnswer: finalAns,
+            unit: 'kr',
+            promptHtml: isFood
+              ? `En matkasse kostar ${numSpan(`${fmtSv(start, 0)} kr`)}. På grund av inflation höjs priset först med ${numSpan(`${p1}%`)} och sedan med ${numSpan(`${p2}%`)}. Vad kostar matkassen då?${needsRound ? ' Avrunda till hela kronor.' : ''}`
+              : `En dator kostar ${numSpan(`${fmtSv(start, 0)} kr`)}. Först sänks priset med ${numSpan(`${p1}%`)} och sedan med ytterligare ${numSpan(`${p2}%`)} på det nya priset. Vad kostar datorn då?${needsRound ? ' Avrunda till hela kronor.' : ''}`,
+            shortcutHtml: '',
+            explanation: `${numSpan(`${fmtSv(start, 0)} · ${fmtSv(a1, 2)} · ${fmtSv(a2, 2)} = ${fmtSv(finalAns, 0)} kr`)}.`,
+          };
+        }
+
+        if (slot === 2) {
+          const start = pick([10000, 15000, 25000]);
+          const pct = pick([5, 10]);
+          const years = 3;
+          const a = 1 + pct / 100;
+          const exact = Math.round(start * Math.pow(a, years) * 1000) / 1000;
+          const needsRound = Math.abs(exact - Math.round(exact)) > 1e-6;
+          const roundInfo = needsRound ? buildRoundingInfo(exact) : null;
+          const finalAns = needsRound ? roundInfo.roundedAnswer : Math.round(exact);
+          const repeatedStr = Array(years).fill(fmtSv(a, 2)).join(' · ');
+
+          return {
+            type: 'repeated',
+            needsCalc: true,
+            theme: 'Sparkonto (ränta-på-ränta)',
+            themeBadgeClass: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+            icon: 'bank',
+            startLabel: `${fmtSv(start, 0)} kr`,
+            changes: Array.from({ length: years }, (_, i) => ({ delta: pct, caption: `År ${i + 1}` })),
+            start, a1: a, a2: a, years, exact, needsRound, roundInfo,
+            expectedAnswer: finalAns,
+            unit: 'kr',
+            promptHtml: `Du sätter in ${numSpan(`${fmtSv(start, 0)} kr`)} på ett sparkonto med ${numSpan(`${pct}%`)} årsränta i ${numSpan(years)} år. Hur mycket finns på kontot efter ${numSpan(years)} år?${needsRound ? ' Avrunda till hela kronor.' : ''}`,
+            shortcutHtml: `💡 <strong>Potensform:</strong> <span class="tabular-nums font-bold">${numSpan(`${fmtSv(start, 0)} · ${fmtSv(a, 2)}³`)}</span> är samma sak som <span class="tabular-nums">${numSpan(`${fmtSv(start, 0)} · ${repeatedStr}`)}</span>.`,
+            explanation: `Svaret är ${numSpan(`${fmtSv(finalAns, 0)} kr`)}.`,
+          };
+        }
+
+        const start = pick([3000, 5000]);
+        const pct = pick([30, 40]);
+        const years = 2;
+        const a = 1 + pct / 100;
+        const exact = Math.round(start * Math.pow(a, years) * 1000) / 1000;
+        const needsRound = Math.abs(exact - Math.round(exact)) > 1e-6;
+        const roundInfo = needsRound ? buildRoundingInfo(exact) : null;
+        const finalAns = needsRound ? roundInfo.roundedAnswer : Math.round(exact);
+
+        return {
+          type: 'repeated',
+          needsCalc: true,
+          theme: 'Snabblån (hög ränta)',
+          themeBadgeClass: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+          isLoan: true,
+          icon: 'loan',
+          startLabel: `${fmtSv(start, 0)} kr`,
+          changes: [{ delta: pct, caption: 'År 1' }, { delta: pct, caption: 'År 2' }],
+          start, a1: a, a2: a, years, exact, needsRound, roundInfo,
+          expectedAnswer: finalAns,
+          unit: 'kr',
+          promptHtml: `Ett snabblån på ${numSpan(`${fmtSv(start, 0)} kr`)} har en årsränta på ${numSpan(`${pct}%`)}. Om lånet står obetalt i ${numSpan('2')} år, hur stor är skulden då?${needsRound ? ' Avrunda till hela kronor.' : ''}`,
+          shortcutHtml: `💡 <strong>Potensform:</strong> <span class="tabular-nums font-bold">${numSpan(`${fmtSv(start, 0)} · ${fmtSv(a, 2)}²`)}</span>.`,
+          explanation: `Skulden växer till ${numSpan(`${fmtSv(finalAns, 0)} kr`)} — alltså ${numSpan(`${fmtSv(finalAns - start, 0)} kr`)} i ränta.`,
+        };
+      }
+
+      function genPhase3(idx) {
+        const slot = idx % 8;
+
+        if (slot === 6) {
+          return {
+            type: 'spot_error',
+            needsCalc: false,
+            icon: 'chart',
+            startLabel: 'Startvärde',
+            changes: [{ delta: 20, caption: 'Steg 1' }, { delta: -20, caption: 'Steg 2' }],
+            promptHtml: `<strong>Hitta felet!</strong> En aktie ökar först med ${numSpan('20%')} och minskar sedan med ${numSpan('20%')}.<br/><span class="text-sm font-medium text-slate-600 dark:text-slate-300">Sanna säger:</span> <em>"Då är förändringen 0%!"</em>`,
+            choices: shuffleChoicesNoRepeat([
+              { text: `Nej! ${numSpan('1,2 · 0,8 = 0,96')} → minskar med ${numSpan('4%')}.`, ok: true },
+              { text: `Jo! För ${numSpan('+20% − 20%')} blir exakt ${numSpan('0%')}.`, ok: false },
+              { text: `Nej! ${numSpan('1,2 · 0,8 = 1,04')} → ökar med ${numSpan('4%')}.`, ok: false },
+            ]),
+            explanation: `Rätt! Den andra förändringen räknas på det nya, större värdet. ${numSpan('1,2 · 0,8 = 0,96 = 96%')} → en minskning med ${numSpan('4%')}.`,
+          };
+        }
+
+        if (slot === 7) {
+          return {
+            type: 'parsons',
+            needsCalc: false,
+            exampleText: 'Exempel: En cykel sänks först med 20% och sedan med 30%. Vad blir den totala förändringen i procent?',
+            promptHtml: 'Sortera lösningsstegen för att räkna ut <strong>total procentuell förändring</strong>.',
+            steps: [
+              { id: 'p1', text: 'Skriv om båda förändringarna till förändringsfaktorer (a₁ och a₂).' },
+              { id: 'p2', text: 'Multiplicera dem: a_total = a₁ · a₂.' },
+              { id: 'p3', text: 'Omvandla a_total till procent och jämför med 100%.' },
+            ],
+            correctOrder: ['p1', 'p2', 'p3'],
+            explanation: 'Först a₁ och a₂, sedan produkten a₁ · a₂, och sist tillbaka till procent mot 100%.',
+          };
+        }
+
+        if (slot >= 0 && slot <= 2) {
+          const combos = [
+            { item: 'En matkasse', icon: 'food', p1: 20, t1: true, p2: 20, t2: true },
+            { item: 'En fond', icon: 'chart', p1: 30, t1: true, p2: 20, t2: true },
+            { item: 'En aktie', icon: 'chart', p1: 50, t1: true, p2: 20, t2: false },
+            { item: 'En aktie', icon: 'chart', p1: 40, t1: true, p2: 25, t2: false },
+          ];
+          const c = combos[slot % combos.length];
+          const a1 = c.t1 ? 1 + c.p1 / 100 : 1 - c.p1 / 100;
+          const a2 = c.t2 ? 1 + c.p2 / 100 : 1 - c.p2 / 100;
+          const aTot = Math.round(a1 * a2 * 10000) / 10000;
+          const isInc = aTot >= 1;
+          const totPct = Math.round(Math.abs(aTot - 1) * 10000) / 100;
+          const linearTrap = Math.abs((c.t1 ? c.p1 : -c.p1) + (c.t2 ? c.p2 : -c.p2));
+          return {
+            type: 'total_pct',
+            tier: 'Med räknare',
+            needsCalc: true,
+            icon: c.icon,
+            startLabel: 'Startpris',
+            changes: [{ delta: c.t1 ? c.p1 : -c.p1, caption: 'Steg 1' }, { delta: c.t2 ? c.p2 : -c.p2, caption: 'Steg 2' }],
+            a1, a2, aTot, isInc, totPct,
+            linearTrap,
+            remainingTrap: Math.round(aTot * 10000) / 100,
+            promptHtml: `${c.item} ${c.t1 ? 'ökar' : 'minskar'} först med ${numSpan(`${c.p1}%`)} och ${c.t2 ? 'ökar' : 'minskar'} sedan med ${numSpan(`${c.p2}%`)}. Hur många procent har den förändrats totalt?`,
+            explanation: `${numSpan(`a_total = ${fmtSv(a1, 2)} · ${fmtSv(a2, 2)} = ${fmtSv(aTot, 4)} = ${fmtSv(aTot * 100, 2)}%`)} → total ${isInc ? 'ökning' : 'minskning'} med ${numSpan(`${fmtSv(totPct, 2)}%`)}.`,
+          };
+        }
+
+        const mentalPool = [
+          { item: 'Ett par skor', icon: 'sneakers', p1: 30, t1: false, p2: 20, t2: false, f1Int: 7, f2Int: 8, dec1: 1, dec2: 1, prodInt: 56 },
+          { item: 'En jacka', icon: 'jacket', p1: 20, t1: true, p2: 20, t2: false, f1Int: 12, f2Int: 8, dec1: 1, dec2: 1, prodInt: 96 },
+          { item: 'En cykel', icon: 'bike', p1: 40, t1: false, p2: 50, t2: false, f1Int: 6, f2Int: 5, dec1: 1, dec2: 1, prodInt: 30 },
+          { item: 'En vara', icon: 'laptop', p1: 20, t1: true, p2: 50, t2: false, f1Int: 12, f2Int: 5, dec1: 1, dec2: 1, prodInt: 60 },
+        ];
+        const m = mentalPool[(slot - 3) % mentalPool.length];
+        const a1 = m.t1 ? 1 + m.p1 / 100 : 1 - m.p1 / 100;
+        const a2 = m.t2 ? 1 + m.p2 / 100 : 1 - m.p2 / 100;
+        const aTot = Math.round(a1 * a2 * 10000) / 10000;
+        const isInc = aTot >= 1;
+        const totPct = Math.round(Math.abs(aTot - 1) * 10000) / 100;
+        const linearTrap = Math.abs((m.t1 ? m.p1 : -m.p1) + (m.t2 ? m.p2 : -m.p2));
+
+        return {
+          type: 'total_pct',
+          tier: 'Huvudräkning',
+          needsCalc: false,
+          icon: m.icon,
+          startLabel: 'Ord. pris',
+          changes: [{ delta: m.t1 ? m.p1 : -m.p1, caption: 'Steg 1' }, { delta: m.t2 ? m.p2 : -m.p2, caption: 'Steg 2' }],
+          a1, a2, aTot, isInc, totPct,
+          linearTrap,
+          remainingTrap: Math.round(aTot * 10000) / 100,
+          decHelper: m,
+          promptHtml: `${m.item} ${m.t1 ? 'höjs' : 'sänks'} först med ${numSpan(`${m.p1}%`)} och ${m.t2 ? 'höjs' : 'sänks'} sedan med ${numSpan(`${m.p2}%`)} på det nya priset. Hur många procent har priset förändrats totalt?`,
+          explanation: `${numSpan(`${fmtSv(a1, 1)} · ${fmtSv(a2, 1)} = ${fmtSv(aTot, 2)} = ${fmtSv(aTot * 100, 0)}%`)} → total ${isInc ? 'ökning' : 'minskning'} med ${numSpan(`${fmtSv(totPct, 0)}%`)}.`,
+        };
+      }
+
+      function genPhase4(idx) {
+        const pool = ['single', 'mixed', 'interest', 'snabblan', 'total_pct', 'food_inflation'];
+        const kind = pool[idx % pool.length];
+
+        if (kind === 'single') {
+          const start = pick([1250, 1850, 2450]);
+          const pct = pick([15, 20, 25]);
+          const a = 1 - pct / 100;
+          return {
+            kind, needsCalc: true, icon: 'bike', startLabel: `${fmtSv(start, 0)} kr`,
+            changes: [{ delta: -pct, caption: 'Rea' }],
+            exact: start * a, expectedAnswer: Math.round(start * a), unit: 'kr',
+            promptHtml: `En cykel kostar ${numSpan(`${fmtSv(start, 0)} kr`)} och säljs på rea med ${numSpan(`${pct}%`)} rabatt. Vad kostar cykeln då? Avrunda till hela kronor.`,
+          };
+        }
+
+        if (kind === 'food_inflation') {
+          const start = pick([850, 1150, 1450]);
+          const p1 = pick([7, 12, 15]);
+          const p2 = pick([6, 9, 11]);
+          const a1 = 1 + p1 / 100;
+          const a2 = 1 + p2 / 100;
+          const exact = Math.round(start * a1 * a2 * 1000) / 1000;
+          return {
+            kind, needsCalc: true, icon: 'food', startLabel: `${fmtSv(start, 0)} kr`,
+            changes: [{ delta: p1, caption: 'År 1' }, { delta: p2, caption: 'År 2' }],
+            exact, expectedAnswer: Math.round(exact), unit: 'kr',
+            promptHtml: `En matkasse kostar ${numSpan(`${fmtSv(start, 0)} kr`)}. Priset stiger först med ${numSpan(`${p1}%`)} och sedan med ${numSpan(`${p2}%`)}. Vad kostar matkassen då? Avrunda till hela kronor.`,
+          };
+        }
+
+        if (kind === 'interest') {
+          const start = pick([12500, 17500, 23500]);
+          const pct = pick([3, 4, 6, 7]);
+          const years = pick([2, 3]);
+          const a = 1 + pct / 100;
+          const exact = start * Math.pow(a, years);
+          return {
+            kind, needsCalc: true, icon: 'bank', startLabel: `${fmtSv(start, 0)} kr`,
+            changes: [{ delta: pct, caption: `${years} år` }],
+            exact, expectedAnswer: Math.round(exact), unit: 'kr',
+            promptHtml: `Du sätter in ${numSpan(`${fmtSv(start, 0)} kr`)} på ett sparkonto med ${numSpan(`${pct}%`)} årsränta i ${numSpan(`${years}`)} år. Hur mycket finns på kontot efter ${numSpan(`${years}`)} år? Avrunda till hela kronor.`,
+          };
+        }
+
+        if (kind === 'snabblan') {
+          const start = pick([3250, 4750, 5500]);
+          const pct = pick([28, 33, 37]);
+          const a = 1 + pct / 100;
+          const exact = start * a * a;
+          return {
+            kind, needsCalc: true, icon: 'loan', startLabel: `${fmtSv(start, 0)} kr`,
+            changes: [{ delta: pct, caption: 'År 1' }, { delta: pct, caption: 'År 2' }],
+            exact, expectedAnswer: Math.round(exact), unit: 'kr',
+            promptHtml: `Ett snabblån på ${numSpan(`${fmtSv(start, 0)} kr`)} har ${numSpan(`${pct}%`)} årsränta. Hur stor är skulden efter ${numSpan('2')} år om inget betalas? Avrunda till hela kronor.`,
+          };
+        }
+
+        if (kind === 'total_pct') {
+          const c = pick([
+            { p1: 30, t1: false, p2: 20, t2: false }, // -44%
+            { p1: 20, t1: true, p2: 20, t2: true },   // +44%
+            { p1: 20, t1: true, p2: 20, t2: false },  // -4%
+          ]);
+          const a1 = c.t1 ? 1 + c.p1 / 100 : 1 - c.p1 / 100;
+          const a2 = c.t2 ? 1 + c.p2 / 100 : 1 - c.p2 / 100;
+          const aTot = Math.round(a1 * a2 * 10000) / 10000;
+          const isInc = aTot >= 1;
+          const totPct = Math.round(Math.abs(aTot - 1) * 10000) / 100;
+          return {
+            kind, tier: 'Huvudräkning', needsCalc: false, icon: 'chart', startLabel: 'Startpris',
+            changes: [{ delta: c.t1 ? c.p1 : -c.p1, caption: 'Steg 1' }, { delta: c.t2 ? c.p2 : -c.p2, caption: 'Steg 2' }],
+            a1, a2, aTot, isInc, t1: c.t1, t2: c.t2, p1: c.p1, p2: c.p2,
+            expectedAnswer: totPct, unit: '%',
+            promptHtml: `En aktie ${c.t1 ? 'ökar' : 'minskar'} först med ${numSpan(`${c.p1}%`)} och ${c.t2 ? 'ökar' : 'minskar'} sedan med ${numSpan(`${c.p2}%`)}. Med hur många procent har den ${isInc ? 'ökat' : 'minskat'} totalt?`,
+          };
+        }
+
+        const start = pick([1500, 2400, 3200]);
+        const p1 = pick([10, 20]);
+        const p2 = pick([10, 20]);
+        const a1 = 1 - p1 / 100;
+        const a2 = 1 - p2 / 100;
+        const exact = start * a1 * a2;
+        return {
+          kind: 'mixed', needsCalc: true, icon: 'jacket', startLabel: `${fmtSv(start, 0)} kr`,
+          changes: [{ delta: -p1, caption: 'Rea 1' }, { delta: -p2, caption: 'Rea 2' }],
+          exact, expectedAnswer: Math.round(exact), unit: 'kr',
+          promptHtml: `En jacka kostar ${numSpan(`${fmtSv(start, 0)} kr`)}. Priset sänks först med ${numSpan(`${p1}%`)} och sedan med ${numSpan(`${p2}%`)}. Vad kostar jackan då? Avrunda till hela kronor.`,
+        };
+      }
+
+
+      function genPhase5(idx) {
+        const qType = idx < 2 ? 'challenge_guided' : (idx < 4 ? 'repeated' : 'direct');
+        const qTheme = idx < 2 ? 'Utmaning · Stöd' : (idx < 4 ? 'Utmaning · Eget uttryck' : 'Utmaning · Direkt');
+        const start = pick([10000, 15000, 20000, 25000]);
+        const pct = pick([3, 4, 5, 6]);
+        const years = pick([7, 8, 9, 10]);
+        const a = 1 + pct / 100;
+        const exact = Math.round(start * Math.pow(a, years) * 1000) / 1000;
+        const needsRound = Math.abs(exact - Math.round(exact)) > 1e-6;
+        const roundInfo = needsRound ? buildRoundingInfo(exact) : null;
+        const finalAns = needsRound ? roundInfo.roundedAnswer : Math.round(exact);
+        return {
+          type: qType,
+          needsCalc: true,
+          theme: qTheme,
+          themeBadgeClass: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200',
+          icon: 'bank',
+          startLabel: `${fmtSv(start, 0)} kr`,
+          changes: [{ delta: pct, caption: `${years} år` }],
+          start, a1: a, a2: a, years, exact, needsRound, roundInfo,
+          expectedAnswer: finalAns,
+          unit: 'kr',
+          promptHtml: `Du sätter in ${numSpan(`${fmtSv(start, 0)} kr`)} på ett sparkonto med ${numSpan(`${pct}%`)} årsränta i ${numSpan(`${years}`)} år. Hur mycket finns på kontot efter ${numSpan(`${years}`)} år? Avrunda till hela kronor.`,
+          shortcutHtml: `💡 <strong>Potensform:</strong> <span class="tabular-nums font-bold">${numSpan(`${fmtSv(start, 0)} · ${fmtSv(a, 2)}^${years}`)}</span>.`,
+          explanation: `${numSpan(`${fmtSv(start, 0)} · ${fmtSv(a, 2)}^${years} ≈ ${fmtSv(finalAns, 0)} kr`)}.`,
+        };
+      }
+
+      /* 6. DRAWER RENDERERS (Avrundning & Decimal Multiplication) */
+      function renderRoundingDrawer(ri) {
+        const body = document.getElementById('roundingDrawerBody');
+        if (!body || !ri) return;
+        const [rawInt, rawDec = ''] = ri.exactStr.split('.');
+        const intCols = ['TIOTAL', 'ENTAL'];
+        const decCols = ['TIONDELAR', 'HUNDRADELAR', 'TUSENDELAR'];
+        const pInt = rawInt.slice(-2).padStart(2, ' ');
+        const pDec = rawDec.padEnd(3, '0');
+        const decDigit = Number(pDec[0]);
+        const up = decDigit >= 5;
+
+        body.innerHTML = `
+          <div class="text-center font-bold text-slate-900 dark:text-white text-sm">
+            Positionssystemet: <span class="text-indigo-600 dark:text-indigo-400 tabular-nums">${ri.exactFormatted}</span> → närmaste heltal
+          </div>
+          <div class="flex items-stretch justify-center gap-1.5 py-1">
+            ${intCols.map((lbl, i) => {
+              const d = pInt[i] === ' ' ? '–' : pInt[i];
+              const isEntal = lbl === 'ENTAL';
+              return `
+                <div class="w-16 rounded-xl border-2 py-2 px-1 flex flex-col items-center justify-between ${isEntal ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/50' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">
+                  <span class="text-[9px] font-bold text-slate-500">${lbl}</span>
+                  <span class="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums leading-tight">${d}</span>
+                  ${isEntal ? `<span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-bold">Avrunda</span>` : `<span class="h-3.5"></span>`}
+                </div>
+              `;
+            }).join('')}
+            <div class="flex items-center justify-center text-2xl font-black text-slate-400">,</div>
+            ${decCols.map((lbl, i) => {
+              const d = pDec[i] || '0';
+              const isBeslut = lbl === 'TIONDELAR';
+              return `
+                <div class="w-16 rounded-xl border-2 py-2 px-1 flex flex-col items-center justify-between ${isBeslut ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/50' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">
+                  <span class="text-[9px] font-bold text-slate-500">${lbl}</span>
+                  <span class="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums leading-tight">${d}</span>
+                  ${isBeslut ? `<span class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-bold">Beslut</span>` : `<span class="h-3.5"></span>`}
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1 text-xs leading-relaxed">
+            <div><strong>Steg 1:</strong> Markera <strong>Ental</strong> (sista siffran före kommatecknet).</div>
+            <div><strong>Steg 2:</strong> Titta på siffran direkt till höger (<strong>Tiondelar = ${decDigit}</strong>):</div>
+            <div>• <strong>0, 1, 2, 3, 4</strong> → Avrunda <strong>nedåt</strong> (behåll entalet)</div>
+            <div>• <strong>5, 6, 7, 8, 9</strong> → Avrunda <strong>uppåt</strong> (höj entalet med 1)</div>
+            <div class="pt-1 font-bold ${up ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'}">
+              Här är tiondelssiffran ${decDigit} (${up ? '5–9 → uppåt' : '0–4 → nedåt'}).
+            </div>
+          </div>
+        `;
+      }
+
+      // PURE ARITHMETIC decimal multiplication popout (NO percentage interpretation!)
+      function renderDecMultDrawer() {
+        const body = document.getElementById('decMultDrawerBody');
+        const q = state.currentQ;
+        if (!body || !q || !q.decHelper) return;
+        const h = q.decHelper;
+        const totalDec = h.dec1 + h.dec2;
+        const a1Str = fmtSv(q.a1, 1);
+        const a2Str = fmtSv(q.a2, 1);
+        const prodStr = String(h.prodInt);
+        const finalDecStr = fmtSv(h.prodInt / Math.pow(10, totalDec), totalDec);
+
+        let leftDigits = [];
+        let rightDigits = [];
+        const padded = prodStr.padStart(totalDec, '0');
+        if (state.decMultShifts === 0) {
+          leftDigits = prodStr.split('');
+          rightDigits = [];
+        } else if (state.decMultShifts < totalDec) {
+          const splitAt = Math.max(0, prodStr.length - state.decMultShifts);
+          leftDigits = prodStr.slice(0, splitAt).split('');
+          rightDigits = prodStr.slice(splitAt).split('');
+        } else {
+          leftDigits = ['0'];
+          rightDigits = padded.split('');
+        }
+        const canShift = state.decMultShifts < totalDec;
+
+        body.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Steg 1 · Räkna decimaler</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200 tabular-nums">Totalt: ${h.dec1} + ${h.dec2} = ${totalDec}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs font-semibold tabular-nums">
+              <div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span>${a1Str}</span><span class="text-slate-400">→</span><span>${h.f1Int}</span><span class="text-[10px] text-slate-500">(${h.dec1} dec)</span>
+              </div>
+              <div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span>${a2Str}</span><span class="text-slate-400">→</span><span>${h.f2Int}</span><span class="text-[10px] text-slate-500">(${h.dec2} dec)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">Steg 2 · Multiplicera heltalen</span>
+              <div class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5">
+                ${h.f1Int} · ${h.f2Int} = ${state.decMultRevealed ? `<span class="text-indigo-600 dark:text-indigo-400">${h.prodInt}</span>` : `<span class="px-2.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-400">?</span>`}
+              </div>
+            </div>
+            ${state.decMultRevealed ? `<span class="text-xs font-bold text-emerald-700">✓</span>` : `<button type="button" id="dmRevealBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Visa</button>`}
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2 ${state.decMultRevealed ? '' : 'opacity-45 pointer-events-none'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Steg 3 · Sätt tillbaka kommat</span>
+              <span class="text-[11px] font-bold text-slate-500 tabular-nums">${state.decMultShifts} / ${totalDec}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex-1 py-2 px-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1">
+                ${leftDigits.map((d) => `<span class="w-8 h-9 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 flex items-center justify-center text-lg font-bold tabular-nums">${d}</span>`).join('')}
+                <span class="comma-hop w-6 h-9 rounded-lg bg-amber-400 text-slate-950 text-xl font-black items-center justify-center">,</span>
+                ${rightDigits.map((d) => `<span class="w-8 h-9 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 flex items-center justify-center text-lg font-bold tabular-nums">${d}</span>`).join('')}
+              </div>
+              <button type="button" id="dmShiftBtn" ${canShift ? '' : 'disabled'} class="px-3 py-2 rounded-xl text-xs font-bold ${canShift ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">← Flytta</button>
+            </div>
+            ${!canShift ? `<div class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 font-medium">Produkten är <strong class="tabular-nums">${finalDecStr}</strong>. Stäng hjälpen och svara på frågan!</div>` : ''}
+          </div>
+        `;
+        const rev = document.getElementById('dmRevealBtn');
+        if (rev) rev.addEventListener('click', () => { state.decMultRevealed = true; renderDecMultDrawer(); });
+        const sh = document.getElementById('dmShiftBtn');
+        if (sh) sh.addEventListener('click', () => { state.decMultShifts += 1; renderDecMultDrawer(); });
+      }
+
+      /* 7. LEFT VISUAL STAGE & EMBEDDED CALCULATOR */
+      const visualStage = document.getElementById('visualStage');
+
+      function renderBridgeLeft() {
+        const yr = state.bridgeYears;
+        const base = 800;
+        const factor = 1.15;
+        const total = base * Math.pow(factor, yr);
+        const repeatedFactors = Array(yr).fill('1,15').join(' · ');
+        const supMap = { 1: '', 2: '²', 3: '³', 4: '⁴', 5: '⁵' };
+
+        const oldFontCls = yr <= 2 ? 'text-base leading-relaxed space-y-1.5' : (yr === 3 ? 'text-sm leading-snug space-y-1' : (yr === 4 ? 'text-[13px] leading-snug space-y-0.5' : 'text-xs leading-tight space-y-0.5'));
+        const oldPadCls = yr >= 4 ? 'pt-0.5 border-t border-slate-200 dark:border-slate-700' : 'pt-1 border-t border-slate-200 dark:border-slate-700';
+
+        const oldStepsHtml = Array.from({ length: yr }, (_, i) => {
+          const prev = base * Math.pow(factor, i);
+          const inc = prev * 0.15;
+          const next = prev + inc;
+          const stepNum = i * 2 + 1;
+          return `
+            <div class="${i > 0 ? oldPadCls : ''}">
+              <div>${stepNum}. ${numSpan(`0,15 · ${fmtSv(prev, 0)} = ${fmtSv(inc, 0)} kr`)}</div>
+              <div>${stepNum + 1}. ${numSpan(`${fmtSv(prev, 0)} + ${fmtSv(inc, 0)} = ${fmtSv(next, 0)} kr`)}</div>
+            </div>
+          `;
+        }).join('');
+
+        visualStage.innerHTML = `
+          <div class="w-full flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Bryggan: 800 kr + 15%${yr > 1 ? ' per år' : ''}</span>
+              <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+                ${[1, 2, 3, 4, 5].map((n) => `
+                  <button data-bryear="${n}" type="button" class="px-2.5 py-0.5 rounded-md font-semibold cursor-pointer ${yr === n ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}">${n} år</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1">
+              <div class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gamla sättet (${yr * 2} steg)</div>
+              <div class="${oldFontCls} text-slate-800 dark:text-slate-200 tabular-nums">
+                ${oldStepsHtml}
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border-2 border-indigo-400 dark:border-indigo-600 space-y-2">
+              <div class="text-sm font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Nya sättet med förändringsfaktor</div>
+              <div class="text-base font-semibold text-indigo-900 dark:text-indigo-200 tabular-nums leading-snug">
+                ${numSpan(`800 · ${repeatedFactors} = ${fmtSv(total, yr > 2 ? 2 : 0)} kr`)}
+              </div>
+              ${yr >= 2 ? `
+                <div class="pt-2 border-t border-indigo-200/80 dark:border-indigo-800/80">
+                  <div class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-0.5">Potensform</div>
+                  <div class="text-xl font-normal text-indigo-950 dark:text-white tabular-nums">
+                    ${numSpan(`800 · 1,15${supMap[yr]} = ${fmtSv(total, yr > 2 ? 2 : 0)} kr`)}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+          </div>
+        `;
+        visualStage.querySelectorAll('[data-bryear]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.bridgeYears = Number(btn.dataset.bryear);
+            renderBridgeLeft();
+          });
+        });
+      }
+
+      function bindInsertButtons() {
+        interactiveMount.querySelectorAll('[data-insert-target]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const inp = document.getElementById(btn.dataset.insertTarget);
+            if (!inp) return;
+            const sym = btn.dataset.insertSym;
+            const s = inp.selectionStart ?? inp.value.length;
+            const e = inp.selectionEnd ?? inp.value.length;
+            const inserted = sym === '·' ? ' · ' : sym;
+            inp.value = inp.value.slice(0, s) + inserted + inp.value.slice(e);
+            inp.focus();
+            inp.setSelectionRange(s + inserted.length, s + inserted.length);
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            if (inp.id === 'exprInp') state.exprVal = inp.value;
+          });
+        });
+      }
+
+      function bindSmartInputs() {
+        const syncState = (inp) => {
+          if (inp.id === 'exprInp') state.exprVal = inp.value;
+          else if (inp.id === 'exactInp') state.exactAnsVal = inp.value;
+          else if (inp.id === 'roundInp') state.roundAnsVal = inp.value;
+          else if (inp.id === 'ff1Inp') state.ff1Val = inp.value;
+          else if (inp.id === 'ff2Inp') state.ff2Val = inp.value;
+          else if (inp.id === 'aTotInp') state.aTotVal = inp.value;
+          else if (inp.id === 'ansInp' || inp.id === 'directInp') state.ansVal = inp.value;
+        };
+        interactiveMount.querySelectorAll('input[data-smart="true"]').forEach((inp) => {
+          inp.addEventListener('input', (ev) => {
+            const isDelete = Boolean(ev && ev.inputType && ev.inputType.startsWith('delete'));
+            applySmartSpacing(inp, isDelete, false);
+            syncState(inp);
+          });
+          inp.addEventListener('blur', () => {
+            applySmartSpacing(inp, false, true);
+            syncState(inp);
+          });
+        });
+      }
+
+      function symbolBarHtml(targetId) {
+        return `
+          <div class="inline-flex items-center gap-1">
+            ${['·', ',', '^'].map((sym) => `
+              <button type="button" data-insert-target="${targetId}" data-insert-sym="${sym}" class="w-8 h-8 rounded-lg font-mono text-sm font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-800 hover:text-indigo-900 dark:bg-slate-800 dark:hover:bg-indigo-950 dark:text-slate-100 border border-slate-300 dark:border-slate-700 cursor-pointer flex items-center justify-center">${sym}</button>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      function renderEmbeddedCalcHTML() {
+        return `
+          <div class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Räknare</span>
+              <button type="button" id="embCopyBtn" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">Infoga svar</button>
+            </div>
+            <div class="mb-2 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-right">
+              <div id="embCalcHistory" class="h-3.5 text-[10px] font-mono text-slate-400 dark:text-slate-500 truncate tabular-nums"></div>
+              <div id="embCalcDisplay" class="text-lg font-bold font-mono text-slate-900 dark:text-white truncate tabular-nums mt-0.5">${calc.expr || '0'}</div>
+            </div>
+            <div data-emb-keypad class="grid grid-cols-4 gap-1">
+              <button type="button" data-calc-action="clear" class="py-1.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-slate-900 dark:bg-indigo-950/70 dark:text-indigo-100 text-xs font-semibold cursor-pointer">AC</button>
+              <button type="button" data-calc-token="(" class="py-1.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-slate-900 dark:bg-indigo-950/70 dark:text-indigo-100 text-base font-normal cursor-pointer">(</button>
+              <button type="button" data-calc-token=")" class="py-1.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-slate-900 dark:bg-indigo-950/70 dark:text-indigo-100 text-base font-normal cursor-pointer">)</button>
+              <button type="button" data-calc-action="backspace" class="py-1.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-slate-900 dark:bg-indigo-950/70 dark:text-indigo-100 text-base font-normal cursor-pointer">⌫</button>
+
+              <button type="button" data-calc-token="7" class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-base font-medium cursor-pointer">7</button>
+              <button type="button" data-calc-token="8" class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-base font-medium cursor-pointer">8</button>
+              <button type="button" data-calc-token="9" class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-base font-medium cursor-pointer">9</button>
+              <button type="button" data-calc-token="÷" class="py-1.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-slate-900 dark:bg-indigo-950/80 dark:text-indigo-200 text-2xl font-normal leading-none cursor-pointer">÷</button>
+
+              <button type="button" data-calc-token="4" class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-base font-medium cursor-pointer">4</button>
+              <button type="button" data-calc-token="5" class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-base font-medium cursor-pointer">5</button>
+              <button type="button" data-calc-token="6" class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-base font-medium cursor-pointer">6</button>
+              <button type="button" data-calc-token="·" class="py-1.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-slate-900 dark:bg-indigo-950/80 dark:text-indigo-200 text-2xl font-normal leading-none cursor-pointer">×</button>
+
+              <button type="button" data-calc-token="1" class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-base font-medium cursor-pointer">1</button>
+              <button type="button" data-calc-token="2" class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-base font-medium cursor-pointer">2</button>
+              <button type="button" data-calc-token="3" class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-base font-medium cursor-pointer">3</button>
+              <button type="button" data-calc-token="−" class="py-1.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-slate-900 dark:bg-indigo-950/80 dark:text-indigo-200 text-2xl font-normal leading-none cursor-pointer">−</button>
+
+              <button type="button" data-calc-token="0" class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-base font-medium cursor-pointer">0</button>
+              <button type="button" data-calc-token="," class="py-1.5 rounded-full bg-slate-200/70 hover:bg-slate-300/70 text-slate-900 dark:bg-slate-800 dark:text-white text-xl font-normal leading-none cursor-pointer">,</button>
+              <button type="button" data-calc-token="^" class="py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 dark:bg-amber-950/70 dark:text-amber-200 text-xl font-normal leading-none cursor-pointer">^</button>
+              <button type="button" data-calc-token="+" class="py-1.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-slate-900 dark:bg-indigo-950/80 dark:text-indigo-200 text-2xl font-normal leading-none cursor-pointer">+</button>
+
+              <button type="button" data-calc-action="equals" class="col-span-4 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-2xl font-normal leading-none shadow-xs cursor-pointer">=</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function updateLeftVisual() {
+        if (state.phase === 0) {
+          renderBridgeLeft();
+          return;
+        }
+        const q = state.currentQ;
+        if (!q) return;
+
+        if (q.type === 'parsons') {
+          visualStage.innerHTML = `
+            <div class="w-full space-y-2.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 text-center">Din ordning</div>
+              ${[0, 1, 2].map((i) => {
+                const id = state.parsonsPicked[i];
+                const st = id ? q.steps.find((s) => s.id === id) : null;
+                return `<div class="p-3 rounded-xl border-2 ${st ? 'border-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40' : 'border-dashed border-slate-200 dark:border-slate-700'} flex items-center gap-2.5 text-sm">
+                  <span class="w-6 h-6 rounded-full ${st ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'} text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+                  <span class="${st ? 'font-medium text-slate-900 dark:text-white' : 'italic text-slate-400'}">${st ? st.text : `Välj steg ${i + 1}…`}</span>
+                </div>`;
+              }).join('')}
+            </div>
+          `;
+          return;
+        }
+
+        visualStage.innerHTML = `
+          <div class="w-full flex flex-col gap-3">
+            ${renderVisualStrip(q.icon, q.startLabel, q.changes)}
+            ${q.needsCalc ? renderEmbeddedCalcHTML() : `
+              <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-950 dark:text-amber-200 leading-relaxed text-center">
+                💡 <strong>Huvudräkning:</strong> Försök utan räknare!
+              </div>
+            `}
+          </div>
+        `;
+
+        const embKp = visualStage.querySelector('[data-emb-keypad]');
+        if (embKp) embKp.addEventListener('click', handleCalcClick);
+        const embCopy = document.getElementById('embCopyBtn');
+        if (embCopy) embCopy.addEventListener('click', copyCalcToInput);
+      }
+
+      /* 8. RIGHT WORKSPACE DOM REFS & RENDERER */
+      const phaseLabel = document.getElementById('phaseLabel');
+      const themeBadge = document.getElementById('themeBadge');
+      const progressDots = document.getElementById('progressDots');
+      const scoreText = document.getElementById('scoreText');
+      const promptContainer = document.getElementById('promptContainer');
+      const interactiveMount = document.getElementById('interactiveMount');
+      const feedbackBox = document.getElementById('feedbackBox');
+      const nextActionWrap = document.getElementById('nextActionWrap');
+      const stayTrainBtn = document.getElementById('stayTrainBtn');
+      const nextPhaseBtn = document.getElementById('nextPhaseBtn');
+      const nextQuestionBtn = document.getElementById('nextQuestionBtn');
+
+      function showFeedback(ok, html) {
+        feedbackBox.className = 'rounded-xl p-3.5 border text-sm font-medium animate-fade-slide ' + (
+          ok
+            ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+            : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+        );
+        feedbackBox.innerHTML = `<span class="font-bold">${ok ? 'Rätt!' : 'Inte riktigt.'}</span> ${html}`;
+      }
+
+      function showPostAnswer() {
+        const mastered = state.completedPhases.includes(state.phase) || state.scores[state.phase] >= TARGET_SCORES[state.phase];
+        nextActionWrap.classList.remove('hidden');
+        if (mastered && state.phase < PHASE_COUNT - 1) {
+          stayTrainBtn.classList.toggle('hidden', state.phase === 0);
+          nextPhaseBtn.classList.remove('hidden');
+          nextQuestionBtn.classList.add('hidden');
+        } else {
+          stayTrainBtn.classList.add('hidden');
+          nextPhaseBtn.classList.add('hidden');
+          nextQuestionBtn.classList.remove('hidden');
+        }
+      }
+
+      function markCorrect(msgHtml) {
+        state.wrongStreak = 0;
+        state.scores[state.phase] += 1;
+        state.answered = true;
+        if (state.scores[state.phase] >= TARGET_SCORES[state.phase]) {
+          if (!state.completedPhases.includes(state.phase)) state.completedPhases.push(state.phase);
+          if (state.phase < PHASE_COUNT - 1) ensureUnlocked(state.phase + 1);
+          else state.unlockedAll = true;
+        }
+        saveState();
+        updateHeader();
+        showFeedback(true, msgHtml);
+        showPostAnswer();
+      }
+
+      function markWrong(msgHtml) {
+        state.wrongStreak += 1;
+        if (state.phase !== 1) {
+          state.scores[state.phase] = Math.max(0, state.scores[state.phase] - 1);
+        }
+        saveState();
+        updateHeader();
+        showFeedback(false, msgHtml);
+        if (state.wrongStreak >= MAX_WRONG_STREAK) {
+          state.locked = true;
+          saveState();
+          document.getElementById('lockOverlay').classList.remove('hidden');
+        }
+      }
+
+      function renderRightWorkspace() {
+        const q = state.currentQ;
+        themeBadge.classList.add('hidden');
+        feedbackBox.classList.add('hidden');
+        nextActionWrap.classList.add('hidden');
+
+        if (state.phase === 0) {
+          const selCls = 'mx-1 px-2 py-1 rounded-lg border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 font-bold text-sm cursor-pointer';
+          if (state.scores[0] === 0) {
+            promptContainer.innerHTML = 'Snabbkoll 1 av 3: Jämför gamla och nya sättet.';
+            interactiveMount.innerHTML = `
+              <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed">
+                <strong>Prova själv:</strong> Klicka på <strong>1 år</strong> i panelen till vänster och jämför <em>Gamla sättet</em> med <em>Nya sättet med förändringsfaktor</em>.
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3.5 text-base leading-relaxed">
+                <div>1. Med gamla sättet räknar man i <select data-sk="0" class="${selCls}"><option value="">…</option><option value="1">1</option><option value="2">2</option></select> steg för en förändring.</div>
+                <div>2. Med förändringsfaktor slår man ihop det till <select data-sk="1" class="${selCls}"><option value="">…</option><option value="1">1</option><option value="2">2</option></select> steg genom att multiplicera med <select data-sk="2" class="${selCls}"><option value="">…</option><option value="0,15">0,15</option><option value="1,15">1,15</option></select>.</div>
+                <div>3. Vid flera förändringar i rad <select data-sk="3" class="${selCls}"><option value="">…</option><option value="multiplicerar">multiplicerar</option><option value="adderar">adderar</option></select> man förändringsfaktorerna.</div>
+                <div class="flex justify-end pt-1">
+                  <button id="skSubmit" type="button" class="py-2 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer">Kontrollera</button>
+                </div>
+              </div>
+            `;
+            document.getElementById('skSubmit').addEventListener('click', () => {
+              if (state.locked || state.answered) return;
+              const ans = ['2', '1', '1,15', 'multiplicerar'];
+              let wrong = 0;
+              interactiveMount.querySelectorAll('select').forEach((s, i) => {
+                s.classList.remove('border-emerald-500', 'border-rose-500', 'bg-emerald-50', 'bg-rose-50');
+                if (s.value === ans[i]) s.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60');
+                else { wrong++; s.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/60'); }
+              });
+              if (wrong === 0) markCorrect('Bra! Nu går vi vidare till att utforska upprepade förändringar och potenser.');
+              else markWrong(`${wrong} lucka/luckor behöver ändras.`);
+            });
+          } else if (state.scores[0] === 1) {
+            promptContainer.innerHTML = 'Snabbkoll 2 av 3: Upprepade förändringar &amp; potenser.';
+            interactiveMount.innerHTML = `
+              <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-200 leading-snug space-y-1">
+                <div><strong>Utforska:</strong> Klicka på <strong>2–5 år</strong> till vänster och se vad som händer med <em>Potensform</em>.</div>
+                <div><strong>Tips:</strong> Öppna gärna <strong>Potenser</strong> längst upp till höger för en snabb förklaring och hur man skriver <em>upphöjt till</em> i räknaren.</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5 text-sm sm:text-[15px] leading-snug">
+                <p class="text-slate-700 dark:text-slate-300">Om <strong>samma</strong> förändring upprepas flera gånger kan man skriva det kortare med <strong>potenser</strong> för att visa hur många gånger förändringen upprepas.</p>
+                <div>1. I potensen <span class="font-mono font-bold">1,15³</span> kallas <span class="font-mono font-bold">1,15</span> för <select data-sk2="0" class="${selCls}"><option value="">…</option><option value="basen">basen</option><option value="exponenten">exponenten</option></select>.</div>
+                <div>2. Talet <span class="font-mono font-bold">3</span> kallas <select data-sk2="1" class="${selCls}"><option value="">…</option><option value="basen">basen</option><option value="exponenten">exponenten</option></select> och visar att förändringen upprepas <select data-sk2="2" class="${selCls}"><option value="">…</option><option value="1">1</option><option value="3">3</option><option value="15">15</option></select> gånger.</div>
+                <div>3. Därför är <span class="font-mono font-bold">800 · 1,15 · 1,15 · 1,15 · 1,15</span> samma sak som <select data-sk2="3" class="${selCls}"><option value="">…</option><option value="800 · 1,15³">800 · 1,15³</option><option value="800 · 1,15⁴">800 · 1,15⁴</option><option value="800 · 4,60">800 · 4,60</option></select>.</div>
+                <div class="flex justify-end pt-1">
+                  <button id="sk2Submit" type="button" class="py-2 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer">Kontrollera</button>
+                </div>
+              </div>
+            `;
+            document.getElementById('sk2Submit').addEventListener('click', () => {
+              if (state.locked || state.answered) return;
+              const ans = ['basen', 'exponenten', '3', '800 · 1,15⁴'];
+              let wrong = 0;
+              interactiveMount.querySelectorAll('select').forEach((s, i) => {
+                s.classList.remove('border-emerald-500', 'border-rose-500', 'bg-emerald-50', 'bg-rose-50');
+                if (s.value === ans[i]) s.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60');
+                else { wrong++; s.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/60'); }
+              });
+              if (wrong === 0) markCorrect('Helt rätt! Nu tar vi en snabbkoll på hur man skriver upphöjt till på räknare och tangentbord.');
+              else markWrong(`${wrong} lucka/luckor behöver ändras.`);
+            });
+          } else {
+            promptContainer.innerHTML = 'Snabbkoll 3 av 3: Hur skriver man <em>upphöjt till</em>?';
+            interactiveMount.innerHTML = `
+              <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-700 dark:text-slate-200 space-y-3">
+                <div class="font-bold text-slate-900 dark:text-white text-base">Samma sak kan se olika ut på olika räknare:</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm leading-snug">
+                  <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1">
+                    <div class="font-mono font-bold text-indigo-600 dark:text-indigo-400 text-xl leading-none">^</div>
+                    <div>I appens räknare, kalkylark &amp; tangentbord (<span class="font-mono whitespace-nowrap">Shift + ¨</span>).</div>
+                  </div>
+                  <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1">
+                    <div class="font-mono font-bold text-indigo-600 dark:text-indigo-400 text-xl leading-none">xʸ / yˣ</div>
+                    <div>Vanlig knapp på mobilens och datorns räknare.</div>
+                  </div>
+                  <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1">
+                    <div class="font-mono font-bold text-indigo-600 dark:text-indigo-400 text-xl leading-none">aᵇ / □^□</div>
+                    <div>Vanlig på skolräknare (t.ex. Casio/Texas).</div>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3.5 text-base leading-relaxed">
+                <div>1. Hur skriver du <span class="font-mono font-bold">20 000 · 1,06⁸</span> i appens räknare? <select data-sk3="0" class="${selCls}"><option value="">…</option><option value="20000·1,06^8">20 000 · 1,06^8</option><option value="20000·1,06·8">20 000 · 1,06 · 8</option><option value="20000^1,06·8">20 000^1,06 · 8</option></select></div>
+                <div>2. Vilken knapp på en vanlig räknare betyder samma sak som <span class="font-mono font-bold">^</span>? <select data-sk3="1" class="${selCls}"><option value="">…</option><option value="xʸ">xʸ</option><option value="%">%</option><option value="√">√</option></select></div>
+                <div class="flex justify-end pt-1">
+                  <button id="sk3Submit" type="button" class="py-2 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer">Kontrollera</button>
+                </div>
+              </div>
+            `;
+            document.getElementById('sk3Submit').addEventListener('click', () => {
+              if (state.locked || state.answered) return;
+              const ans = ['20000·1,06^8', 'xʸ'];
+              let wrong = 0;
+              interactiveMount.querySelectorAll('select').forEach((s, i) => {
+                s.classList.remove('border-emerald-500', 'border-rose-500', 'bg-emerald-50', 'bg-rose-50');
+                if (s.value === ans[i]) s.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60');
+                else { wrong++; s.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/60'); }
+              });
+              if (wrong === 0) markCorrect('Helt rätt! Nu är bryggan klar och du är redo att börja räkna.');
+              else markWrong(`${wrong} lucka/luckor behöver ändras.`);
+            });
+          }
+          return;
+        }
+
+        promptContainer.innerHTML = q.promptHtml;
+        if (q.theme || q.tier) {
+          themeBadge.textContent = q.tier || q.theme;
+          themeBadge.className = `px-2 py-0.5 rounded-md text-[11px] font-bold ${q.themeBadgeClass || (q.tier === 'Huvudräkning' ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200' : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200')}`;
+        }
+
+        if (q.type === 'spot_error') {
+          interactiveMount.innerHTML = q.choices.map((c, i) => `
+            <button type="button" data-mc="${i}" class="w-full p-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-400 text-left text-sm font-medium transition cursor-pointer">${c.text}</button>
+          `).join('');
+          interactiveMount.querySelectorAll('[data-mc]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              if (state.locked || state.answered) return;
+              const c = q.choices[Number(btn.dataset.mc)];
+              if (c.ok) {
+                btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60');
+                markCorrect(q.explanation);
+              } else {
+                btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/60');
+                markWrong('Titta noga på hur förändringsfaktorn fungerar.');
+              }
+            });
+          });
+          return;
+        }
+
+        if (q.type === 'parsons') {
+          if (!q._shuffled) {
+            let s = shuffle(q.steps);
+            for (let tries = 0; tries < 20 && s.every((st, i) => st.id === q.correctOrder[i]); tries++) {
+              s = shuffle(q.steps);
+            }
+            if (s.every((st, i) => st.id === q.correctOrder[i]) && s.length >= 2) {
+              [s[0], s[1]] = [s[1], s[0]];
+            }
+            q._shuffled = s;
+          }
+          interactiveMount.innerHTML = `
+            ${q.exampleText ? `<div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-200">${q.exampleText}</div>` : ''}
+            <div class="space-y-2">
+              ${q._shuffled.map((st) => {
+                const picked = state.parsonsPicked.includes(st.id);
+                return `<button type="button" data-pid="${st.id}" ${picked ? 'disabled' : ''} class="w-full p-3 rounded-xl border-2 text-left text-sm font-medium transition ${picked ? 'opacity-40 border-slate-200 cursor-default' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-indigo-400 cursor-pointer'}">${st.text}</button>`;
+              }).join('')}
+            </div>
+            <div class="flex justify-between pt-1">
+              <button id="pReset" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer">Återställ</button>
+              <button id="pSubmit" type="button" class="py-2 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer">Kontrollera</button>
+            </div>
+          `;
+          interactiveMount.querySelectorAll('[data-pid]').forEach((b) => {
+            b.addEventListener('click', () => {
+              if (state.locked || state.answered) return;
+              state.parsonsPicked.push(b.dataset.pid);
+              updateLeftVisual();
+              renderRightWorkspace();
+            });
+          });
+          document.getElementById('pReset').addEventListener('click', () => {
+            state.parsonsPicked = [];
+            updateLeftVisual();
+            renderRightWorkspace();
+          });
+          document.getElementById('pSubmit').addEventListener('click', () => {
+            if (state.locked || state.answered) return;
+            if (state.parsonsPicked.length < 3) { showFeedback(false, 'Välj alla tre steg först.'); return; }
+            if (q.correctOrder.every((id, i) => state.parsonsPicked[i] === id)) markCorrect(q.explanation);
+            else { state.parsonsPicked = []; updateLeftVisual(); renderRightWorkspace(); markWrong('Inte riktigt rätt ordning.'); }
+          });
+          return;
+        }
+
+        // Phase 1 & Phase 2: Guided expression -> calculator answer -> optional separate rounding step
+        if (q.type === 'challenge_guided') {
+          const step1Html = state.step1Done
+            ? `<div class="px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-sm text-emerald-900 dark:text-emerald-200">
+                 <div>
+                   <span class="font-bold">✓ Steg 1 · Uttryck i potensform:</span>
+                   <span class="font-bold tabular-nums ml-1">${state.exprVal}</span>
+                 </div>
+                 <button id="sendExprToCalcBtn" type="button" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">→ Lägg in i räknaren</button>
+               </div>`
+            : `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-2">
+                 <div class="text-xs font-bold text-slate-600 dark:text-slate-300">Steg 1 · Skriv uttrycket i potensform (med <span class="font-mono font-bold">^</span>)</div>
+                 <div class="flex flex-wrap items-end gap-2">
+                   <label class="flex flex-col gap-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                     Startvärde
+                     <input id="cgStartInp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.cgStartVal}" class="w-28 px-2.5 py-1.5 rounded-xl text-sm font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" />
+                   </label>
+                   <span class="pb-2 font-mono font-extrabold text-lg text-slate-500">·</span>
+                   <label class="flex flex-col gap-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                     Förändringsfaktor
+                     <input id="cgFactorInp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.cgFactorVal}" class="w-24 px-2.5 py-1.5 rounded-xl text-sm font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" />
+                   </label>
+                   <span class="pb-2 font-mono font-extrabold text-lg text-indigo-600 dark:text-indigo-400">^</span>
+                   <label class="flex flex-col gap-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                     Exponent
+                     <input id="cgExpInp" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="${state.cgExpVal}" class="w-16 px-2.5 py-1.5 rounded-xl text-sm font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" />
+                   </label>
+                   <button id="cgExprBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Kolla</button>
+                 </div>
+               </div>`;
+
+          const step2Html = state.step2Done
+            ? `<div class="px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-900 dark:text-emerald-200">
+                 <span class="font-bold">✓ Steg 2 · Exakt svar:</span>
+                 <span class="font-bold tabular-nums ml-1">${state.exactAnsVal} ${q.unit}</span>
+               </div>`
+            : `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-2 transition ${state.step1Done ? '' : 'opacity-45 pointer-events-none'}">
+                 <label for="exactInp" class="block text-xs font-bold text-slate-600 dark:text-slate-300">Steg 2 · Miniräknarens svar (exakt)</label>
+                 <div class="flex items-center gap-2">
+                   <input id="exactInp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.exactAnsVal}" class="w-40 px-3 py-1.5 rounded-xl text-base font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" />
+                   <span class="text-base font-semibold text-slate-600 dark:text-slate-300">${q.unit}</span>
+                   <button id="exactBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Kontrollera</button>
+                 </div>
+               </div>`;
+
+          interactiveMount.innerHTML = `
+            ${step1Html}
+            ${step2Html}
+            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-2 transition ${state.step2Done ? '' : 'opacity-45 pointer-events-none'}">
+              <div class="flex items-center justify-between gap-2">
+                <label for="roundInp" class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Steg 3 · Avrunda till närmaste heltal</label>
+                <button id="openRoundingBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-100 hover:bg-sky-200 text-sky-900 dark:bg-sky-950 dark:text-sky-200 cursor-pointer">Hjälp: Avrundning</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="roundInp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.roundAnsVal}" class="w-36 px-3 py-1.5 rounded-xl text-base font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" />
+                <span class="text-base font-semibold text-slate-600 dark:text-slate-300">${q.unit}</span>
+                <button id="roundBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Svara</button>
+              </div>
+            </div>
+          `;
+          bindSmartInputs();
+          const checkChallengeExpr = () => {
+            if (state.locked || state.answered) return;
+            const sRaw = document.getElementById('cgStartInp').value;
+            const fRaw = document.getElementById('cgFactorInp').value;
+            const eRaw = document.getElementById('cgExpInp').value;
+            state.cgStartVal = sRaw;
+            state.cgFactorVal = fRaw;
+            state.cgExpVal = eRaw;
+            const sVal = parseUserNumber(sRaw);
+            const fVal = parseUserNumber(fRaw);
+            const eVal = parseUserNumber(eRaw);
+            if (Number.isNaN(sVal) || Number.isNaN(fVal) || Number.isNaN(eVal)) {
+              showFeedback(false, 'Fyll i alla tre rutorna (startvärde, förändringsfaktor och exponent).');
+              return;
+            }
+            const sOk = approxEq(sVal, q.start, 0.01);
+            const fOk = approxEq(fVal, q.a1, 0.001);
+            const eOk = approxEq(eVal, q.years, 0.01);
+            if (sOk && fOk && eOk) {
+              state.exprVal = `${fmtSv(q.start, 0)} · ${fmtSv(q.a1, 2)}^${q.years}`;
+              state.step1Done = true;
+              renderRightWorkspace();
+              feedbackBox.classList.add('hidden');
+            } else {
+              const wrongParts = [];
+              if (!sOk) wrongParts.push('<strong>startvärdet</strong>');
+              if (!fOk) wrongParts.push('<strong>förändringsfaktorn</strong>');
+              if (!eOk) wrongParts.push('<strong>exponenten</strong> (antal år)');
+              markWrong(`Titta igen på ${wrongParts.join(', ')}.`);
+            }
+          };
+          const sendBtn = document.getElementById('sendExprToCalcBtn');
+          if (sendBtn) {
+            sendBtn.addEventListener('click', () => {
+              calc.expr = `${q.start}·${fmtSv(q.a1, 2)}^${q.years}`;
+              calc.justEval = false;
+              renderCalc();
+            });
+          }
+          const cgBtn = document.getElementById('cgExprBtn');
+          if (cgBtn) {
+            cgBtn.addEventListener('click', checkChallengeExpr);
+            ['cgStartInp', 'cgFactorInp', 'cgExpInp'].forEach((id) => {
+              document.getElementById(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !state.answered) checkChallengeExpr(); });
+            });
+          }
+          const exactBtn = document.getElementById('exactBtn');
+          if (exactBtn) {
+            exactBtn.addEventListener('click', checkGuidedExact);
+            document.getElementById('exactInp').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !state.answered) checkGuidedExact(); });
+          }
+          document.getElementById('roundBtn').addEventListener('click', checkGuidedRound);
+          document.getElementById('roundInp').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !state.answered) checkGuidedRound(); });
+          document.getElementById('openRoundingBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            renderRoundingDrawer(q.roundInfo);
+            closeAllDrawers();
+            document.getElementById('rounding-drawer').classList.add('is-open');
+          });
+          return;
+        }
+
+        if (q.type === 'single_guided' || q.type === 'repeated') {
+          const step1Html = state.step1Done
+            ? `<div class="px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-sm text-emerald-900 dark:text-emerald-200">
+                 <div>
+                   <span class="font-bold">✓ Steg 1 · Uttryck:</span>
+                   <span class="font-bold tabular-nums ml-1">${state.exprVal}</span>
+                 </div>
+                 <button id="sendExprToCalcBtn" type="button" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">→ Lägg in i räknaren</button>
+               </div>`
+            : `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-2">
+                 <label for="exprInp" class="block text-xs font-bold text-slate-600 dark:text-slate-300">Steg 1 · Skriv uttrycket (${q.type === 'single_guided' ? 'Start · a' : 'Start · a₁ · a₂ eller potensform'})</label>
+                 <div class="flex flex-wrap items-center gap-2">
+                   <input id="exprInp" data-smart="true" type="text" autocomplete="off" spellcheck="false" value="${state.exprVal}" class="w-48 px-3 py-1.5 rounded-xl text-base font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" />
+                   ${symbolBarHtml('exprInp')}
+                   <button id="exprBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Kolla</button>
+                 </div>
+               </div>`;
+
+          const step2Html = state.step2Done
+            ? `<div class="px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-900 dark:text-emerald-200">
+                 <span class="font-bold">✓ Steg 2 · Exakt svar:</span>
+                 <span class="font-bold tabular-nums ml-1">${state.exactAnsVal} ${q.unit}</span>
+               </div>`
+            : `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-2 transition ${state.step1Done ? '' : 'opacity-45 pointer-events-none'}">
+                 <label for="exactInp" class="block text-xs font-bold text-slate-600 dark:text-slate-300">Steg 2 · ${q.needsRound ? 'Miniräknarens svar (exakt)' : 'Beräkna svaret'}</label>
+                 <div class="flex items-center gap-2">
+                   <input id="exactInp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.exactAnsVal}" class="w-36 px-3 py-1.5 rounded-xl text-base font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" />
+                   <span class="text-base font-semibold text-slate-600 dark:text-slate-300">${q.unit}</span>
+                   <button id="exactBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Kontrollera</button>
+                 </div>
+               </div>`;
+
+          interactiveMount.innerHTML = `
+            ${step1Html}
+            ${step2Html}
+            ${q.needsRound ? `
+              <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-2 transition ${state.step2Done ? '' : 'opacity-45 pointer-events-none'}">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="roundInp" class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Steg 3 · Avrunda till närmaste heltal</label>
+                  <button id="openRoundingBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-100 hover:bg-sky-200 text-sky-900 dark:bg-sky-950 dark:text-sky-200 cursor-pointer">Hjälp: Avrundning</button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="roundInp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.roundAnsVal}" class="w-36 px-3 py-1.5 rounded-xl text-base font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" />
+                  <span class="text-base font-semibold text-slate-600 dark:text-slate-300">${q.unit}</span>
+                  <button id="roundBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Svara</button>
+                </div>
+              </div>
+            ` : ''}
+          `;
+          bindSmartInputs();
+          bindInsertButtons();
+          const sendBtn = document.getElementById('sendExprToCalcBtn');
+          if (sendBtn) {
+            sendBtn.addEventListener('click', () => {
+              calc.expr = state.exprVal.replace(/\s+/g, '');
+              calc.justEval = false;
+              renderCalc();
+            });
+          }
+          const exprBtn = document.getElementById('exprBtn');
+          if (exprBtn) {
+            exprBtn.addEventListener('click', checkGuidedExpr);
+            document.getElementById('exprInp').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !state.answered) checkGuidedExpr(); });
+          }
+          const exactBtn = document.getElementById('exactBtn');
+          if (exactBtn) {
+            exactBtn.addEventListener('click', checkGuidedExact);
+            document.getElementById('exactInp').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !state.answered) checkGuidedExact(); });
+          }
+          if (q.needsRound) {
+            document.getElementById('roundBtn').addEventListener('click', checkGuidedRound);
+            document.getElementById('roundInp').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !state.answered) checkGuidedRound(); });
+            document.getElementById('openRoundingBtn').addEventListener('click', (e) => {
+              e.stopPropagation();
+              renderRoundingDrawer(q.roundInfo);
+              closeAllDrawers();
+              document.getElementById('rounding-drawer').classList.add('is-open');
+            });
+          }
+          return;
+        }
+
+        // Phase 3: Total percentage change with FF scaffolding first
+        if (q.type === 'total_pct') {
+          const isMental = q.tier === 'Huvudräkning';
+          const ffCard = state.ffDone
+            ? `<div class="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs sm:text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+                 ✓ Förändringsfaktorer: <span class="tabular-nums">a₁ = ${fmtSv(q.a1, 2)}</span> &nbsp;·&nbsp; <span class="tabular-nums">a₂ = ${fmtSv(q.a2, 2)}</span>
+               </div>`
+            : `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-2">
+                 <div class="text-xs font-bold text-slate-600 dark:text-slate-300">Steg 1 · Skriv förändringsfaktorerna</div>
+                 <div class="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                   <label class="inline-flex items-center gap-1.5">a₁ = <input id="ff1Inp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.ff1Val}" class="w-20 px-2.5 py-1 rounded-lg text-base font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" /></label>
+                   <label class="inline-flex items-center gap-1.5">a₂ = <input id="ff2Inp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.ff2Val}" class="w-20 px-2.5 py-1 rounded-lg text-base font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" /></label>
+                   <button id="ffBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Kolla</button>
+                 </div>
+               </div>`;
+
+          const combCard = state.combDone
+            ? `<div class="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs sm:text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+                 ✓ Total förändringsfaktor: <span class="tabular-nums">a<sub>total</sub> = ${fmtSv(q.aTot, 4)}</span>
+               </div>`
+            : `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-2 transition ${state.ffDone ? '' : 'opacity-45 pointer-events-none'}">
+                 <div class="text-xs font-bold text-slate-600 dark:text-slate-300">Steg 2 · Skriv den totala förändringsfaktorn (a₁ · a₂)</div>
+                 <div class="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                   <label class="inline-flex items-center gap-1.5">a<sub>total</sub> = <input id="aTotInp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.aTotVal}" class="w-24 px-2.5 py-1 rounded-lg text-base font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" /></label>
+                   <button id="combBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Kolla</button>
+                 </div>
+               </div>`;
+
+          interactiveMount.innerHTML = `
+            ${isMental ? `
+              <div class="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 flex items-center justify-between gap-2 text-xs text-amber-950 dark:text-amber-200">
+                <span><strong>Huvudräkning:</strong> Försök i huvudet! Behöver du stöd?</span>
+                <button id="openDecMultBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold whitespace-nowrap cursor-pointer">Hjälp: Multiplicera decimaltal</button>
+              </div>
+            ` : ''}
+            ${ffCard}
+            ${combCard}
+            <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-2.5 transition ${state.combDone ? '' : 'opacity-45 pointer-events-none'}">
+              <div class="text-xs font-bold text-slate-600 dark:text-slate-300">Steg 3 · Ange den totala förändringen</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="dirInc" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold border-2 cursor-pointer ${state.selectedDir === 'inc' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600'}">Ökning</button>
+                <button id="dirDec" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold border-2 cursor-pointer ${state.selectedDir === 'dec' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600'}">Minskning</button>
+                <input id="ansInp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.ansVal}" class="w-28 px-3 py-1.5 rounded-xl text-base font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" />
+                <span class="text-base font-semibold text-slate-600 dark:text-slate-300">%</span>
+                <button id="ansBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Svara</button>
+              </div>
+            </div>
+          `;
+          bindSmartInputs();
+          const ffBtn = document.getElementById('ffBtn');
+          if (ffBtn) {
+            const checkFF = () => {
+              if (state.locked || state.answered) return;
+              const v1 = parseUserNumber(document.getElementById('ff1Inp').value);
+              const v2 = parseUserNumber(document.getElementById('ff2Inp').value);
+              state.ff1Val = document.getElementById('ff1Inp').value;
+              state.ff2Val = document.getElementById('ff2Inp').value;
+              if (Number.isNaN(v1) || Number.isNaN(v2)) {
+                showFeedback(false, 'Skriv båda förändringsfaktorerna först.');
+                return;
+              }
+              if (approxEq(v1, q.a1, 0.005) && approxEq(v2, q.a2, 0.005)) {
+                state.ffDone = true;
+                renderRightWorkspace();
+                showFeedback(true, `Rätt! Multiplicera nu ${numSpan(`${fmtSv(q.a1, 2)} · ${fmtSv(q.a2, 2)}`)} och skriv svaret i Steg 2.`);
+              } else {
+                markWrong('Kontrollera förändringsfaktorerna: ökning = 1 + p/100, minskning = 1 − p/100.');
+              }
+            };
+            ffBtn.addEventListener('click', checkFF);
+            document.getElementById('ff1Inp').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkFF(); });
+            document.getElementById('ff2Inp').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkFF(); });
+          }
+          const combBtn = document.getElementById('combBtn');
+          if (combBtn) {
+            const checkComb = () => {
+              if (state.locked || state.answered) return;
+              const raw = document.getElementById('aTotInp').value;
+              state.aTotVal = raw;
+              const v = parseUserNumber(raw);
+              if (Number.isNaN(v)) {
+                showFeedback(false, 'Skriv den totala förändringsfaktorn först.');
+                return;
+              }
+              if (approxEq(v, q.aTot, 0.005)) {
+                state.combDone = true;
+                renderRightWorkspace();
+                showFeedback(true, `Rätt! Jämför nu ${numSpan(fmtSv(q.aTot, 4))} med ${numSpan('1')} (100%) och svara i Steg 3.`);
+              } else {
+                markWrong(`Multiplicera ${numSpan(`${fmtSv(q.a1, 2)} · ${fmtSv(q.a2, 2)}`)} och kontrollera decimalkommat.`);
+              }
+            };
+            combBtn.addEventListener('click', checkComb);
+            document.getElementById('aTotInp').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkComb(); });
+          }
+          const dmBtn = document.getElementById('openDecMultBtn');
+          if (dmBtn) {
+            dmBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.decMultRevealed = false;
+              state.decMultShifts = 0;
+              renderDecMultDrawer();
+              closeAllDrawers();
+              document.getElementById('dec-mult-drawer').classList.add('is-open');
+            });
+          }
+          document.getElementById('dirInc').addEventListener('click', () => { state.selectedDir = 'inc'; state.ansVal = document.getElementById('ansInp').value; renderRightWorkspace(); });
+          document.getElementById('dirDec').addEventListener('click', () => { state.selectedDir = 'dec'; state.ansVal = document.getElementById('ansInp').value; renderRightWorkspace(); });
+          document.getElementById('ansBtn').addEventListener('click', checkTotalPctAnswer);
+          document.getElementById('ansInp').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !state.answered) checkTotalPctAnswer(); });
+          return;
+        }
+
+        // Phase 4: Direkt
+        interactiveMount.innerHTML = `
+          <div class="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs font-medium text-amber-950 dark:text-amber-200">
+            📓 Räkna ut uppgiften i ditt <strong>räknehäfte</strong> och skriv endast slutsvaret nedan.
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <input id="directInp" data-smart="true" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.ansVal}" class="w-44 px-4 py-2 rounded-xl text-lg font-bold bg-slate-50 dark:bg-slate-950 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 tabular-nums select-text" />
+            <span class="font-semibold text-lg text-slate-600 dark:text-slate-300">${q.unit}</span>
+            <button id="directBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Svara</button>
+          </div>
+        `;
+        bindSmartInputs();
+        document.getElementById('directBtn').addEventListener('click', checkPhase4Answer);
+        document.getElementById('directInp').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !state.answered) checkPhase4Answer(); });
+      }
+
+      /* 9. VALIDATION */
+      function checkGuidedExpr() {
+        if (state.locked || state.answered) return;
+        const q = state.currentQ;
+        const raw = document.getElementById('exprInp').value;
+        state.exprVal = raw;
+        const ev = evaluateExpression(raw);
+        if (!ev.valid || !/[+\-*/^]/.test(ev.normalized)) {
+          markWrong('Skriv ett uttryck där startvärdet multipliceras med förändringsfaktorn.');
+          return;
+        }
+        if (approxEq(ev.value, q.exact, 0.2)) {
+          state.step1Done = true;
+          renderRightWorkspace();
+          feedbackBox.classList.add('hidden');
+        } else {
+          markWrong('Kontrollera förändringsfaktorn och att du har med startvärdet.');
+        }
+      }
+
+      function checkGuidedExact() {
+        if (state.locked || state.answered) return;
+        const q = state.currentQ;
+        const raw = document.getElementById('exactInp').value;
+        state.exactAnsVal = raw;
+        const val = parseUserNumber(raw);
+        if (Number.isNaN(val)) { showFeedback(false, 'Skriv ett tal som svar.'); return; }
+        if (q.needsRound) {
+          if (approxEq(val, q.exact, 0.05)) {
+            state.step2Done = true;
+            renderRightWorkspace();
+            showFeedback(true, `Exakt svar: ${numSpan(`${fmtSv(q.exact, 3)} kr`)}. Avrunda nu till närmaste heltal i Steg 3!`);
+          } else {
+            markWrong('Kontrollera din beräkning i räknaren.');
+          }
+        } else {
+          if (approxEq(val, q.expectedAnswer, 0.05)) {
+            markCorrect(`${q.explanation} ${q.shortcutHtml ? `<div class="mt-1">${q.shortcutHtml}</div>` : ''}`);
+          } else {
+            markWrong('Kontrollera din beräkning i räknaren.');
+          }
+        }
+      }
+
+      function checkGuidedRound() {
+        if (state.locked || state.answered) return;
+        const q = state.currentQ;
+        const val = parseUserNumber(document.getElementById('roundInp').value);
+        if (Number.isNaN(val)) { showFeedback(false, 'Skriv ett heltal.'); return; }
+        if (approxEq(val, q.expectedAnswer, 0.01)) {
+          closeAllDrawers();
+          markCorrect(`${q.explanation}`);
+        } else {
+          renderRoundingDrawer(q.roundInfo);
+          closeAllDrawers();
+          document.getElementById('rounding-drawer').classList.add('is-open');
+          markWrong('Inte riktigt avrundat. Titta i hjälprutan Positionssystemet till vänster.');
+        }
+      }
+
+      function checkTotalPctAnswer() {
+        if (state.locked || state.answered) return;
+        const q = state.currentQ;
+        const val = parseUserNumber(document.getElementById('ansInp').value);
+        if (Number.isNaN(val)) { showFeedback(false, 'Skriv ett tal.'); return; }
+
+        if (approxEq(val, q.aTot, 0.005)) {
+          markWrong(`Snyggt räknat! Du fick rätt förändringsfaktor (${numSpan(fmtSv(q.aTot, 4))}), men frågan undrar hur många procent priset har förändrats med. Jämför med ${numSpan('100%')}.`);
+          return;
+        }
+        if (approxEq(val, q.remainingTrap, 0.05)) {
+          markWrong(`Nästan! ${numSpan(`${fmtSv(q.remainingTrap, 2)}%`)} är hur mycket som är <strong>kvar</strong>. Ta ${q.isInc ? `${numSpan(`${fmtSv(q.remainingTrap, 2)}%`)} − ${numSpan('100%')}` : `${numSpan('100%')} − ${numSpan(`${fmtSv(q.remainingTrap, 2)}%`)}`}.`);
+          return;
+        }
+        if (approxEq(val, q.linearTrap, 0.05)) {
+          markWrong(`Vanlig fälla! Man kan inte bara lägga ihop procentsatserna. Multiplicera förändringsfaktorerna i stället: ${numSpan(`${fmtSv(q.a1, 2)} · ${fmtSv(q.a2, 2)}`)}.`);
+          return;
+        }
+        const needDir = q.isInc ? 'inc' : 'dec';
+        if (!state.selectedDir) { showFeedback(false, 'Välj Ökning eller Minskning först.'); return; }
+        if (state.selectedDir === needDir && approxEq(val, q.totPct, 0.05)) markCorrect(q.explanation);
+        else markWrong(`Jämför ${numSpan(`${fmtSv(q.aTot * 100, 2)}%`)} med ${numSpan('100%')}.`);
+      }
+
+      function checkPhase4Answer() {
+        if (state.locked || state.answered) return;
+        const q = state.currentQ;
+        const val = parseUserNumber(document.getElementById('directInp').value);
+        if (Number.isNaN(val)) { showFeedback(false, 'Skriv ett tal i svarsrutan.'); return; }
+        if (approxEq(val, q.expectedAnswer, 0.05)) {
+          markCorrect(`Svaret är ${numSpan(`${fmtSv(q.expectedAnswer, 2)} ${q.unit}`)}.`);
+        } else if (q.kind === 'total_pct' && approxEq(val, Math.abs((q.t1 ? q.p1 : -q.p1) + (q.t2 ? q.p2 : -q.p2)), 0.05)) {
+          markWrong('Vanlig fälla: addera inte procentsatserna — multiplicera förändringsfaktorerna!');
+        } else {
+          markWrong('Kontrollera din uppställning i räknehäftet och försök igen.');
+        }
+      }
+
+      /* 10. HEADER, NAVIGATION, CALCULATOR & INIT */
+      const phaseTabs = Array.from(document.querySelectorAll('.phase-tab'));
+
+      function updateHeader() {
+        phaseTabs.forEach((btn, idx) => {
+          const unlocked = isPhaseUnlocked(idx);
+          const active = idx === state.phase;
+          let cls = 'phase-tab px-3 py-1 rounded-full text-xs transition-all whitespace-nowrap ';
+          if (active) cls += 'bg-indigo-600 text-white font-semibold shadow-xs cursor-pointer';
+          else if (unlocked) cls += 'text-slate-600 dark:text-slate-300 font-medium hover:bg-white/70 dark:hover:bg-slate-700/70 cursor-pointer';
+          else cls += 'text-slate-400 dark:text-slate-600 font-medium opacity-55 cursor-not-allowed';
+          btn.className = cls;
+        });
+
+        phaseLabel.textContent = PHASE_NAMES[state.phase];
+        const s = state.scores[state.phase];
+        const t = TARGET_SCORES[state.phase];
+        scoreText.textContent = `${s} / ${t}`;
+        let dots = '';
+        for (let i = 0; i < t; i++) {
+          dots += `<span class="w-2 h-2 rounded-full ${i < Math.min(s, t) ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'}"></span>`;
+        }
+        progressDots.innerHTML = dots;
+
+        const calcBtn = document.getElementById('btnToggleCalc');
+        const isMental = Boolean(
+          state.currentQ && (state.currentQ.tier === 'Huvudräkning' || state.currentQ.needsCalc === false)
+        );
+        if (calcBtn) {
+          calcBtn.disabled = isMental;
+          calcBtn.classList.toggle('opacity-45', isMental);
+          calcBtn.classList.toggle('cursor-not-allowed', isMental);
+          calcBtn.classList.toggle('cursor-pointer', !isMental);
+          if (isMental) {
+            document.getElementById('calc-drawer')?.classList.remove('is-open');
+          }
+        }
+      }
+
+      const calc = { expr: '', justEval: false };
+
+      function renderCalc() {
+        const txt = calc.expr || '0';
+        const d1 = document.getElementById('calcDisplay');
+        if (d1) d1.textContent = txt;
+        const d2 = document.getElementById('embCalcDisplay');
+        if (d2) d2.textContent = txt;
+      }
+
+      function clearCalculator() {
+        calc.expr = '';
+        calc.justEval = false;
+        const h1 = document.getElementById('calcHistory');
+        if (h1) h1.textContent = '';
+        const h2 = document.getElementById('embCalcHistory');
+        if (h2) h2.textContent = '';
+        renderCalc();
+      }
+
+      function handleCalcClick(e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const tok = btn.dataset.calcToken;
+        const act = btn.dataset.calcAction;
+        if (tok) {
+          if (calc.justEval && !['+', '−', '·', '÷', '^'].includes(tok)) calc.expr = '';
+          calc.justEval = false;
+          calc.expr += tok;
+        } else if (act === 'clear') {
+          clearCalculator();
+          return;
+        } else if (act === 'backspace') {
+          calc.expr = calc.expr.slice(0, -1);
+        } else if (act === 'equals') {
+          const ev = evaluateExpression(calc.expr);
+          const histText = ev.valid ? `${calc.expr} =` : 'Fel';
+          const h1 = document.getElementById('calcHistory');
+          if (h1) h1.textContent = histText;
+          const h2 = document.getElementById('embCalcHistory');
+          if (h2) h2.textContent = histText;
+          if (ev.valid) { calc.expr = fmtSv(ev.value, 4); calc.justEval = true; }
+        }
+        renderCalc();
+      }
+
+      function copyCalcToInput() {
+        const val = (calc.expr || '0').replace(/\u00A0/g, ' ');
+        const target = state.lastFocusedInputId
+          ? document.getElementById(state.lastFocusedInputId)
+          : document.querySelector('#interactiveMount input[type="text"]');
+        if (target && !target.disabled) {
+          target.value = val;
+          target.dispatchEvent(new Event('input', { bubbles: true }));
+          target.focus();
+        }
+      }
+
+      function loadQuestion() {
+        state.answered = false;
+        state.step1Done = false;
+        state.step2Done = false;
+        state.ffDone = false;
+        state.combDone = false;
+        state.selectedDir = null;
+        state.parsonsPicked = [];
+        state.exprVal = '';
+        state.cgStartVal = '';
+        state.cgFactorVal = '';
+        state.cgExpVal = '';
+        state.exactAnsVal = '';
+        state.roundAnsVal = '';
+        state.ansVal = '';
+        state.ff1Val = '';
+        state.ff2Val = '';
+        state.aTotVal = '';
+        clearCalculator();
+
+        const idx = state.scores[state.phase];
+        state.phaseCounts[state.phase] += 1;
+
+        if (state.phase === 1) state.currentQ = genPhase1(idx);
+        else if (state.phase === 2) state.currentQ = genPhase2(idx);
+        else if (state.phase === 3) state.currentQ = genPhase3(idx);
+        else if (state.phase === 4) state.currentQ = genPhase4(idx);
+        else if (state.phase === 5) state.currentQ = genPhase5(idx);
+        else state.currentQ = null;
+
+        updateHeader();
+        updateLeftVisual();
+        renderRightWorkspace();
+      }
+
+      function goToPhase(idx) {
+        if (state.locked || !isPhaseUnlocked(idx)) return;
+        state.phase = idx;
+        ensureUnlocked(idx);
+        saveState();
+        closeAllDrawers();
+        loadQuestion();
+      }
+
+      function closeAllDrawers() {
+        document.querySelectorAll('.floating-drawer').forEach((d) => d.classList.remove('is-open'));
+      }
+      function toggleDrawer(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const wasOpen = el.classList.contains('is-open');
+        closeAllDrawers();
+        if (!wasOpen) el.classList.add('is-open');
+      }
+
+      document.getElementById('calcKeypad').addEventListener('click', handleCalcClick);
+      document.getElementById('btnCopyCalc').addEventListener('click', copyCalcToInput);
+
+      const potBtn1 = document.getElementById('potCompareBtn1');
+      if (potBtn1) {
+        potBtn1.addEventListener('click', () => {
+          document.getElementById('potCompareResult').innerHTML = '= 10&nbsp;000 · 1,1025 = <strong>11&nbsp;025 kr</strong> (potensform!)';
+        });
+      }
+      const potBtn2 = document.getElementById('potCompareBtn2');
+      if (potBtn2) {
+        potBtn2.addEventListener('click', () => {
+          document.getElementById('potCompareResult').innerHTML = '= 10&nbsp;500 · 1,05 = <strong>11&nbsp;025 kr</strong> (upprepad multiplikation!)';
+        });
+      }
+
+      phaseTabs.forEach((btn, i) => btn.addEventListener('click', () => goToPhase(i)));
+      document.getElementById('btnTogglePotenser').addEventListener('click', (e) => { e.stopPropagation(); toggleDrawer('potenser-drawer'); });
+      document.getElementById('btnToggleRegler').addEventListener('click', (e) => { e.stopPropagation(); toggleDrawer('regler-drawer'); });
+      document.getElementById('btnToggleCalc').addEventListener('click', (e) => { e.stopPropagation(); toggleDrawer('calc-drawer'); });
+      document.querySelectorAll('[data-close-drawer]').forEach((b) => b.addEventListener('click', closeAllDrawers));
+      stayTrainBtn.addEventListener('click', () => { if (!state.locked) loadQuestion(); });
+      nextQuestionBtn.addEventListener('click', () => { if (!state.locked) loadQuestion(); });
+      nextPhaseBtn.addEventListener('click', () => { if (!state.locked && state.phase < PHASE_COUNT - 1) goToPhase(state.phase + 1); });
+
+      document.getElementById('interactiveMount').addEventListener('focusin', (e) => {
+        if (e.target && e.target.tagName === 'INPUT' && e.target.id) state.lastFocusedInputId = e.target.id;
+      });
+
+      if (localStorage.getItem(THEME_KEY) === 'dark') document.documentElement.classList.add('dark');
+      document.getElementById('themeBtn').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      });
+
+      // Silent teacher shortcuts + Escape to close drawers
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeAllDrawers(); return; }
+        if (!e.shiftKey) return;
+        const k = e.key.toUpperCase();
+        if (k === 'U') {
+          e.preventDefault();
+          state.locked = false;
+          state.wrongStreak = 0;
+          saveState();
+          document.getElementById('lockOverlay').classList.add('hidden');
+        } else if (k === 'F') {
+          e.preventDefault();
+          if (!state.locked) {
+            if (!state.answered) {
+              markCorrect('');
+            } else if (state.phase < PHASE_COUNT - 1 && (state.completedPhases.includes(state.phase) || state.scores[state.phase] >= TARGET_SCORES[state.phase])) {
+              goToPhase(state.phase + 1);
+            } else {
+              loadQuestion();
+            }
+          }
+        } else if (k === 'L') {
+          e.preventDefault();
+          if (!state.locked) {
+            state.teacherUnlocked = true;
+            state.unlockedAll = true;
+            goToPhase(state.phase < PHASE_COUNT - 1 ? state.phase + 1 : 0);
+          }
+        } else if (k === 'R') {
+          e.preventDefault();
+          localStorage.removeItem(STORAGE_KEY);
+          state.scores = Array(PHASE_COUNT).fill(0);
+          state.completedPhases = [];
+          state.unlockedPhases = [0];
+          state.unlockedAll = false;
+          state.teacherUnlocked = false;
+          state.wrongStreak = 0;
+          state.locked = false;
+          state.phase = 0;
+          document.getElementById('lockOverlay').classList.add('hidden');
+          loadQuestion();
+        }
+      }, true);
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('unlocked') === 'true') state.unlockedAll = true;
+        const sp = parseInt(params.get('start') || '', 10);
+        if (!Number.isNaN(sp) && sp >= 0 && sp < PHASE_COUNT) {
+          state.phase = sp;
+          ensureUnlocked(sp);
+        }
+      } catch (err) {}
+
+      if (state.locked) document.getElementById('lockOverlay').classList.remove('hidden');
+      loadQuestion();
+    })();
+  </script>
+</body>
+</html>
